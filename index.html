@@ -183,6 +183,35 @@ input[type="text"]:focus-visible { outline: 3px solid var(--gold); outline-offse
 .gchip .sc.dn { animation: ptdn .18s ease-out; }
 @keyframes ptup { from { transform: translateY(3px); opacity: .6; } to { transform: none; opacity: 1; } }
 @keyframes ptdn { from { transform: translateY(-3px); opacity: .6; } to { transform: none; opacity: 1; } }
+/* Game plan and timeout overlay */
+body.ov-open { overflow: hidden; }
+body.ov-open #app { filter: blur(7px) brightness(0.5); pointer-events: none; user-select: none; transition: filter .2s; }
+#ov { position: fixed; inset: 0; z-index: 50; overflow-y: auto; display: flex; align-items: flex-start; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 14px 24px; background: rgba(9, 13, 18, 0.45); }
+.ov-card { width: 100%; max-width: 560px; margin: auto 0; background: var(--bg); border: 2px solid var(--accent); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); animation: ovin .22s ease-out both; }
+.ov-card h2 { margin: 0; font-family: var(--f-display); font-size: 30px; line-height: 1.05; }
+.ov-card p { margin: 0; }
+.ov-kicker { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+.ov-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ov-opt { appearance: none; cursor: pointer; text-align: left; background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px; min-height: 112px; font: inherit; }
+.ov-opt b { font-family: var(--f-display); font-size: 22px; line-height: 1.05; }
+.ov-opt span { font-size: 14px; color: var(--muted); line-height: 1.35; }
+.ov-opt:hover:not(:disabled), .ov-opt:focus-visible { border-color: var(--accent); outline: none; }
+.ov-opt:active:not(:disabled) { transform: scale(0.98); }
+.ov-opt:disabled { opacity: 0.45; cursor: default; }
+.ov-opt.quiet { background: transparent; }
+.ov-cancel { align-self: center; }
+.cmp { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: grid; gap: 4px; }
+.cmp-head, .cmp-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+.cmp-head { font-weight: 700; font-size: 14px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.cmp-head span:last-child, .cmp-row b:last-child { text-align: right; }
+.cmp-row span { font-size: 13px; color: var(--muted); text-align: center; }
+.cmp-row b { font-variant-numeric: tabular-nums; font-size: 18px; color: var(--muted); }
+.cmp-row b.hi { color: var(--win); }
+.planline { margin: 0; color: var(--muted); }
+.planline b { color: var(--ink); }
+@keyframes ovin { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (max-width: 440px) { .ov-grid { grid-template-columns: 1fr; } .ov-opt { min-height: 0; padding: 14px; } .ov-card h2 { font-size: 26px; } }
+@media (prefers-reduced-motion: reduce) { .ov-card { animation: none; } body.ov-open #app { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .gchip .sc.up, .gchip .sc.dn { animation: none; } }
 .match[id] { cursor: pointer; }
 
@@ -425,6 +454,69 @@ function playMatch(rA, rB) {
   return { games: games, winner: wa > wb ? 0 : 1, wa: wa, wb: wb, pf: pf, pa: pa };
 }
 
+/* ---------- Game plans and timeouts for the user's own match ----------
+   Each plan adds an edge to the user's effective rating, depending on how the two players match up. */
+var TACTICS = [
+  { k: "hand", t: "Target the weak hand", d: "Pin them on their weaker side. Pays off when one of their hands is clearly worse.",
+    f: function (y, o) { return clamp(0.6 * Math.abs(o.L - o.R) - 1.5, -2, 4); } },
+  { k: "power", t: "Power game", d: "Hit hard and low. Pays off when you have more power than them.",
+    f: function (y, o) { return clamp(0.3 * (y.P - o.P), -4, 4); } },
+  { k: "skill", t: "Out-think them", d: "Angles, kills and placement. Pays off when you have more skill than them.",
+    f: function (y, o) { return clamp(0.3 * (y.S - o.S), -4, 4); } },
+  { k: "steady", t: "Keep it steady", d: "Cut out errors and take no risks. A small edge you can always count on.",
+    f: function () { return 0.5; } }
+];
+function tacticOf(k) { for (var i = 0; i < TACTICS.length; i++) if (TACTICS[i].k === k) return TACTICS[i]; return null; }
+var GFB = 4, GFB_TIRED = 3;
+/* Average L/R/P/S of a player or pair; falls back to the rating if attributes are missing */
+function profOf(members, rating) {
+  var o = { L: 0, R: 0, P: 0, S: 0 }, n = 0;
+  (members || []).forEach(function (p) { if (p && p.L !== undefined) { o.L += p.L; o.R += p.R; o.P += p.P; o.S += p.S; n++; } });
+  if (!n) return { L: rating, R: rating, P: rating, S: rating };
+  return { L: o.L / n, R: o.R / n, P: o.P / n, S: o.S / n };
+}
+/* A match that can be paused: same rules as playMatch, user is side A */
+function MatchSim(rY, rO) { return { rY: rY, rO: rO, plan: 0, gfb: 0, games: [], g: null, wa: 0, wb: 0, fy: 0, fo: 0, done: false, offered: {}, toLeft: 1 }; }
+function msNewGame(m, target, youServe) { m.fy = gauss() * FORM; m.fo = gauss() * FORM; m.g = { a: 0, b: 0, srv: youServe ? 0 : 1, seq: [], target: target }; }
+function msStart(m) { msNewGame(m, 15, Math.random() < 0.5); }
+function msPoint(m) {
+  var g = m.g, y = m.rY + m.fy + m.plan + m.gfb, o = m.rO + m.fo;
+  var diff = g.srv === 0 ? (y + SERVE) - o : (o + SERVE) - y, p = 1 / (1 + Math.exp(-diff / SCALE));
+  if (Math.random() < p) { if (g.srv === 0) { g.a++; g.seq.push(0); } else { g.b++; g.seq.push(1); } }
+  else g.srv = 1 - g.srv;
+  if (g.a < g.target && g.b < g.target) return;
+  m.games.push({ a: g.a, b: g.b, seq: g.seq });
+  if (g.a > g.b) m.wa++; else m.wb++;
+  if (m.gfb > 0) m.gfb = -GFB_TIRED; /* going for broke wears you out for the games after */
+  if (m.games.length === 1) msNewGame(m, 15, m.games[0].a < m.games[0].b);
+  else if (m.games.length === 2 && m.wa === 1 && m.wb === 1) msNewGame(m, 11, Math.random() < 0.5);
+  else { m.done = true; m.g = null; }
+}
+/* Key moments where a timeout is offered: well behind late in a game, or the start of a tiebreak */
+function msKey(m) {
+  if (m.done || m.toLeft < 1 || m.offered[m.games.length]) return null;
+  var g = m.g;
+  if (g.target === 11 && g.a === 0 && g.b === 0) return "tb";
+  if (g.target === 15 && g.b >= 9 && g.b - g.a >= 5) return "behind";
+  return null;
+}
+function msRun(m) {
+  while (!m.done) { var k = msKey(m); if (k) { m.offered[m.games.length] = true; return k; } msPoint(m); }
+  return null;
+}
+function msResult(m) {
+  var pf = 0, pa = 0;
+  m.games.forEach(function (g) { pf += g.a; pa += g.b; });
+  return { games: m.games.map(function (g) { return { a: g.a, b: g.b, seq: g.seq.slice() }; }), winner: m.wa > m.wb ? 0 : 1, wa: m.wa, wb: m.wb, pf: pf, pa: pa };
+}
+/* A result the user has already played out, handed to the engine in place of a fresh playMatch */
+var FORCED = null;
+function takeForced(youIsA) {
+  var f = FORCED; FORCED = null;
+  if (youIsA) return f;
+  return { games: f.games.map(function (g) { return { a: g.b, b: g.a, seq: g.seq.map(function (x) { return 1 - x; }) }; }), winner: 1 - f.winner, wa: f.wb, wb: f.wa, pf: f.pa, pa: f.pf };
+}
+
 function roundRobin(n) {
   var ids = [], rounds = [], r, i;
   for (i = 0; i < n; i++) ids.push(i);
@@ -510,7 +602,7 @@ function playLeagueRound(ph) {
   var round = ph.rounds[ph.ri], mine = null, i;
   for (i = 0; i < round.length; i++) {
     var a = round[i][0], b = round[i][1];
-    var res = playMatch(ph.ents[a].rating, ph.ents[b].rating);
+    var res = FORCED && (a === 0 || b === 0) ? takeForced(a === 0) : playMatch(ph.ents[a].rating, ph.ents[b].rating);
     var sa = ph.stats[a], sb = ph.stats[b];
     sa.pf += res.pf; sa.pa += res.pa; sb.pf += res.pa; sb.pa += res.pf;
     if (res.winner === 0) { sa.w++; sb.l++; } else { sb.w++; sa.l++; }
@@ -544,7 +636,7 @@ function seedChampionship(ph) {
 }
 
 function playTie(ph, t, label) {
-  var res = playMatch(ph.ents[t.a].rating, ph.ents[t.b].rating);
+  var res = FORCED && (t.a === 0 || t.b === 0) ? takeForced(t.a === 0) : playMatch(ph.ents[t.a].rating, ph.ents[t.b].rating);
   t.res = res;
   t.win = res.winner === 0 ? t.a : t.b;
   return userResult(ph, t.a, t.b, res, label);
@@ -1033,7 +1125,7 @@ function countyRoundName(ph, round) { var n = koName(ph, round); return n.charAt
 function playCountyRubber(ph) {
   var round = ph.ko.length - 1, t = userTie(ph), T = countyTeams(), youIsA = t.a === 0;
   var specs = rubberSpecs(T[ph.ents[t.a].name], T[ph.ents[t.b].name]), s = specs[t.rub.length];
-  var m = playMatch(cmpRating(s.ra), cmpRating(s.rb)), won = (m.winner === 0) === youIsA, oppEnt = ph.ents[youIsA ? t.b : t.a];
+  var m = FORCED ? takeForced(youIsA) : playMatch(cmpRating(s.ra), cmpRating(s.rb)), won = (m.winner === 0) === youIsA, oppEnt = ph.ents[youIsA ? t.b : t.a];
   addMatch(t, s.label, m);
   var games = m.games.map(function (g) {
     var sq = g.seq ? (youIsA ? g.seq : g.seq.map(function (x) { return 1 - x; })) : null;
@@ -1058,7 +1150,7 @@ function playCountyRubber(ph) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { PLAYERS: PLAYERS, playMatch: playMatch, playGame: playGame, newPhase: newPhase, simLeague: simLeague, playChampStep: playChampStep, playLeagueRound: playLeagueRound, autoSeason: autoSeason, teamRating: teamRating, handCover: handCover, drawPlayer: drawPlayer, tableOrder: tableOrder, userFixture: userFixture, SIZES: SIZES, seasonTarget: seasonTarget, phaseTotal: phaseTotal, koName: koName, weekIndex: weekIndex, weekLabel: weekLabel, weeklyDraw: weeklyDraw, weeklyPhase: weeklyPhase, unbeatenRun: unbeatenRun, GRADES: GRADES, ATTRS: ATTRS, newCareerPhase: newCareerPhase, careerFinish: careerFinish, makeCareerPlayer: makeCareerPlayer, randomCareerPlayer: randomCareerPlayer, train: train, trainBase: trainBase, DRILLS: DRILLS, trainDrill: trainDrill, drillBase: drillBase, ovrOf: ovrOf, REAL_NAMES: REAL_NAMES, START_POINTS: START_POINTS, opponentOf: opponentOf, mulberry32: mulberry32, newCareerCup: newCareerCup, INTERMEDIATE_PLAYERS: INTERMEDIATE_PLAYERS, seniorField: seniorField, careerOpponents: careerOpponents, dayIndex: dayIndex, dailyDraw: dailyDraw, DAILY_EPOCH: DAILY_EPOCH, countyTeams: countyTeams, teamStrength: teamStrength, rubberSpecs: rubberSpecs, newCountyRun: newCountyRun, playCountyRubber: playCountyRubber, userTie: userTie, COUNTIES: COUNTIES };
+  module.exports = { PLAYERS: PLAYERS, playMatch: playMatch, playGame: playGame, newPhase: newPhase, simLeague: simLeague, playChampStep: playChampStep, playLeagueRound: playLeagueRound, autoSeason: autoSeason, teamRating: teamRating, handCover: handCover, drawPlayer: drawPlayer, tableOrder: tableOrder, userFixture: userFixture, SIZES: SIZES, seasonTarget: seasonTarget, phaseTotal: phaseTotal, koName: koName, weekIndex: weekIndex, weekLabel: weekLabel, weeklyDraw: weeklyDraw, weeklyPhase: weeklyPhase, unbeatenRun: unbeatenRun, GRADES: GRADES, ATTRS: ATTRS, newCareerPhase: newCareerPhase, careerFinish: careerFinish, makeCareerPlayer: makeCareerPlayer, randomCareerPlayer: randomCareerPlayer, train: train, trainBase: trainBase, DRILLS: DRILLS, trainDrill: trainDrill, drillBase: drillBase, ovrOf: ovrOf, REAL_NAMES: REAL_NAMES, START_POINTS: START_POINTS, opponentOf: opponentOf, mulberry32: mulberry32, newCareerCup: newCareerCup, INTERMEDIATE_PLAYERS: INTERMEDIATE_PLAYERS, seniorField: seniorField, careerOpponents: careerOpponents, dayIndex: dayIndex, dailyDraw: dailyDraw, DAILY_EPOCH: DAILY_EPOCH, countyTeams: countyTeams, TACTICS: TACTICS, profOf: profOf, MatchSim: MatchSim, msStart: msStart, msRun: msRun, msResult: msResult, msPoint: msPoint, setForced: function (f) { FORCED = f; }, cmpRating: cmpRating, teamStrength: teamStrength, rubberSpecs: rubberSpecs, newCountyRun: newCountyRun, playCountyRubber: playCountyRubber, userTie: userTie, COUNTIES: COUNTIES };
 }
 
 </script>
@@ -1205,6 +1297,7 @@ if (typeof module !== "undefined") {
       '<div class="side r"><div class="nm">' + esc(r.opp.short) + '</div><div class="rt">Rating ' + r.opp.rating.toFixed(0) + "</div></div></div>" +
       '<div class="games">' + chips + "</div>" +
       (r.shown ? "" : '<div class="small muted" id="skiphint">Playing live. Tap to skip.</div>') + '<div class="verdict ' + (r.shown ? (r.won ? "win" : "loss") : "") + '" id="verdict"' + (r.shown ? ">" + (r.won ? "You win" : "You lose") : " hidden>") + "</div>" +
+      (r.shown && r.plan ? planLine(r.plan) : "") +
       (r.tieMsg ? '<p class="tiemsg" id="tiemsg"' + (r.shown ? "" : " hidden") + "><b>" + esc(r.tieMsg) + "</b></p>" : "") + "</div>";
   }
   function nextMatchPanel(ph, dis, canSim, simLabel) {
@@ -1282,6 +1375,7 @@ if (typeof module !== "undefined") {
         '<li><span class="tag">1</span><span>Draw a player at random. Play a league, then the knockout championship.</span></li>' +
         '<li><span class="tag">2</span><span>Draw a doubles partner and do it all again as a pair.</span></li>' +
         '<li><span class="tag">3</span><span>A match is two games to 15, with a tiebreak to 11. Only the server scores.</span></li>' +
+        '<li><span class="tag">\u2605</span><span>Before each match, read the matchup and pick a game plan. Fall well behind or reach a tiebreak and you get one timeout to change things.</span></li>' +
         '<li><span class="tag">4</span><span>Win every match for a perfect season. Try the weekly challenge or build a player in Career.</span></li></ul></div>';
     }
     if (G.homeMsg) h += '<div class="banner good">' + esc(G.homeMsg) + "</div>";
@@ -1337,6 +1431,7 @@ if (typeof module !== "undefined") {
       '<li><span class="tag">1</span><span>Draw a singles player at random. Play the league, then the knockout championship.</span></li>' +
       '<li><span class="tag">2</span><span>Draw a doubles partner at random. Do it all again as a pair.</span></li>' +
       '<li><span class="tag">3</span><span>A match is two games to 15, with a tiebreak to 11. Only the server scores.</span></li>' +
+        '<li><span class="tag">\u2605</span><span>Before each match, read the matchup and pick a game plan. Fall well behind or reach a tiebreak and you get one timeout to change things.</span></li>' +
       '<li><span class="tag">' + T + "</span><span>Win all of them for a perfect " + T + "\u20130 season.</span></li></ul>" +
       '<button class="btn" data-act="goDraw1">Draw your player</button></div>';
   }
@@ -1977,7 +2072,112 @@ if (typeof module !== "undefined") {
     if (tr) { var col = tr.children[Number(tr.getAttribute("data-cur"))]; if (col) tr.scrollLeft = Math.max(0, col.offsetLeft - 12); }
     persist();
   }
-  function go(screen) { if (G.cancelReveal) G.cancelReveal(); G.busy = false; G.cphView = null; G.dailyView = null; G.screen = screen; G.last = null; G.shareMsg = ""; render(); window.scrollTo(0, 0); }
+  function go(screen) { if (G.cancelReveal) G.cancelReveal(); PLAN = null; FORCED = null; closeOv(); G.busy = false; G.cphView = null; G.dailyView = null; G.screen = screen; G.last = null; G.shareMsg = ""; render(); window.scrollTo(0, 0); }
+
+  /* ---------- game plan and timeout ---------- */
+  var PLAN = null; /* { kind, mu, cont, tk, first, edge, m, at, to } while the user's match is being set up or paused */
+  var ovEl = document.createElement("div"); ovEl.id = "ov"; ovEl.hidden = true; document.body.appendChild(ovEl);
+  function openOv(html) {
+    ovEl.innerHTML = '<div class="ov-card" role="dialog" aria-modal="true" aria-labelledby="ov-title">' + html + "</div>";
+    ovEl.hidden = false; document.body.classList.add("ov-open"); ovEl.scrollTop = 0;
+    var f = ovEl.querySelector(".ov-opt:not(:disabled)"); if (f) try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); }
+  }
+  function closeOv() { ovEl.hidden = true; ovEl.innerHTML = ""; document.body.classList.remove("ov-open"); }
+
+  /* Who the user is about to play, with the ratings the engine will use */
+  function matchup(kind) {
+    var ph, t, i;
+    if (kind === "play") {
+      ph = G.ph; if (!ph) return null;
+      if (G.mode === "career") ph.ents[0].rating = G.career.you.ovr;
+      var oppEnt = null, label;
+      if (ph.stage === "league") { var fx = userFixture(ph); if (!fx) return null; oppEnt = opponentOf(ph, fx); label = "League, round " + (ph.ri + 1); }
+      else if (ph.stage === "champ") {
+        var ties = ph.ko[ph.ko.length - 1];
+        for (i = 0; i < ties.length; i++) if (ties[i].a === 0 || ties[i].b === 0) t = ties[i];
+        if (!t) return null;
+        oppEnt = ph.ents[t.a === 0 ? t.b : t.a];
+        label = (ph.cupLabel || (ph.cup ? "Cup " : "Championship ")) + koName(ph, ph.ko.length - 1);
+      } else return null;
+      var me = ph.ents[0];
+      return { label: label, you: { short: me.short, rating: me.rating, disp: me.rating, pr: profOf(me.members, me.rating) },
+        opp: { short: oppEnt.short, rating: oppEnt.rating, disp: oppEnt.rating, pr: profOf(oppEnt.members, oppEnt.rating) } };
+    }
+    if (kind === "countyPlay") {
+      ph = G.cph; if (!ph || ph.stage !== "champ") return null;
+      t = userTie(ph); if (!t) return null;
+      var T = countyTeams(), youIsA = t.a === 0, A = T[ph.ents[t.a].name], B = T[ph.ents[t.b].name], idx = t.rub.length, s = rubberSpecs(A, B)[idx];
+      if (!s) return null;
+      var mem = function (team) { return idx < 2 ? [team.players[idx]] : [team.players[2], team.players[3]]; };
+      var ra = youIsA ? s.ra : s.rb, rb = youIsA ? s.rb : s.ra;
+      return { label: countyRoundName(ph, ph.ko.length - 1) + " · " + s.label,
+        you: { short: youIsA ? s.na : s.nb, rating: cmpRating(ra), disp: Math.round(ra), pr: profOf(mem(youIsA ? A : B), ra) },
+        opp: { short: youIsA ? s.nb : s.na, rating: cmpRating(rb), disp: Math.round(rb), pr: profOf(mem(youIsA ? B : A), rb) } };
+    }
+    if (kind === "dailyPlay") {
+      var day = dayIndex(Date.now()), d = G.daily;
+      if (d && d.today && d.today.day === day) return null;
+      var dr = dailyDraw(day), num = Math.max(1, day - DAILY_EPOCH + 1);
+      return { label: "Daily draw · Day " + num,
+        you: { short: surname(dr.you.name), rating: dr.you.ovr, disp: dr.you.ovr, pr: profOf([dr.you], dr.you.ovr) },
+        opp: { short: surname(dr.opp.name), rating: dr.opp.ovr, disp: dr.opp.ovr, pr: profOf([dr.opp], dr.opp.ovr) } };
+    }
+    return null;
+  }
+
+  function compareHTML(mu) {
+    var rows = ATTRS.map(function (k) {
+      var a = Math.round(mu.you.pr[k]), b = Math.round(mu.opp.pr[k]);
+      return '<div class="cmp-row"><b class="' + (a > b ? "hi" : "") + '">' + a + "</b><span>" + ATTR_NAME[k] + '</span><b class="' + (b > a ? "hi" : "") + '">' + b + "</b></div>";
+    }).join("");
+    return '<div class="cmp"><div class="cmp-head"><span>' + esc(mu.you.short) + " (you)</span><span></span><span>" + esc(mu.opp.short) + "</span></div>" + rows + "</div>";
+  }
+  function openPlanPicker(switching) {
+    var mu = PLAN.mu, opts = TACTICS.map(function (t) {
+      var cur = switching && t.k === PLAN.tk;
+      return '<button class="ov-opt' + (cur ? " cur" : "") + '" data-act="planPick" data-k="' + t.k + '"' + (cur ? " disabled" : "") + "><b>" + t.t + (cur ? " (current)" : "") + "</b><span>" + t.d + "</span></button>";
+    }).join("");
+    openOv('<div class="ov-kicker">' + (switching ? "Timeout" : esc(mu.label)) + '</div><h2 id="ov-title">' + (switching ? "Pick a new game plan" : "Choose your game plan") + "</h2>" +
+      '<p class="muted">Read the matchup below. The right plan gives you an edge. The wrong one costs you.</p>' + compareHTML(mu) +
+      '<div class="ov-grid">' + opts + "</div>" + (switching ? "" : '<button class="linkbtn ov-cancel" data-act="planCancel">Not yet, go back</button>'));
+  }
+  function openTimeout(key) {
+    var m = PLAN.m, g = m.g, gn = m.games.length, tb = key === "tb";
+    var head = tb ? "It's going to a tiebreak" : "You're " + g.a + "–" + g.b + " down in Game " + (gn + 1);
+    var sub = tb ? "One game to 11 decides it. This is your last chance to use your timeout." : "You get one timeout per match. Use it now or save it for later.";
+    var opts = [
+      ["settle", "Settle the nerves", "Reset your form for the rest of this game."],
+      ["switch", "Change the game plan", "Switch plans for the rest of the match. Now: " + tacticOf(PLAN.tk).t + "."],
+      ["broke", "Go for broke", "A big boost for this game, but you'll be tired in any game after it."],
+      ["on", tb ? "Don't use it" : "Play on", tb ? "Keep things as they are." : "Save your timeout for later."]
+    ].map(function (o) { return '<button class="ov-opt' + (o[0] === "on" ? " quiet" : "") + '" data-act="toPick" data-k="' + o[0] + '"><b>' + o[1] + "</b><span>" + esc(o[2]) + "</span></button>"; }).join("");
+    openOv('<div class="ov-kicker">Timeout · ' + esc(PLAN.mu.label) + '</div><h2 id="ov-title">' + head + '</h2><p class="muted">' + sub + "</p>" +
+      compareHTML(PLAN.mu) + '<div class="ov-grid">' + opts + "</div>");
+  }
+  function toYou(g) { return { you: g.a, opp: g.b, seq: g.seq.slice() }; }
+  /* Plays on until the next key moment (shown live, then paused) or the end of the match */
+  function advancePlan() {
+    var key = msRun(PLAN.m);
+    if (!key) { finishPlan(); return; }
+    var m = PLAN.m, mu = PLAN.mu, prev = G.last && G.last.partial ? G.last : null;
+    var r = { label: mu.label, you: { short: mu.you.short, rating: mu.you.disp }, opp: { short: mu.opp.short, rating: mu.opp.disp },
+      games: m.games.map(toYou).concat([toYou(m.g)]), won: false, partial: true, onPause: function () { openTimeout(key); } };
+    if (prev) r.snap = prev.snap;
+    G.resumeAt = PLAN.at || null;
+    G.last = r; G.busy = true; render(); revealMatch(r);
+    var mm = document.getElementById("match"); if (mm && mm.scrollIntoView) mm.scrollIntoView({ block: "nearest" });
+  }
+  function finishPlan() {
+    var P = PLAN, info = { tk: P.tk, first: P.first, edge: P.edge, to: P.to || "" };
+    FORCED = msResult(P.m); G.resumeAt = P.at || null; PLAN = null;
+    try { P.cont(); } finally { FORCED = null; G.resumeAt = null; }
+    if (G.last && !G.last.partial) G.last.plan = info;
+  }
+  function planLine(pl) {
+    var t = tacticOf(pl.first), v = pl.edge >= 1.5 ? "it paid off" : pl.edge <= -1 ? "it cost you" : "it made little difference";
+    var extra = pl.tk !== pl.first ? " Timeout: switched to " + tacticOf(pl.tk).t + "." : pl.to ? " Timeout: " + pl.to + "." : "";
+    return '<p class="small planline">Game plan: <b>' + esc(t.t) + "</b>, " + v + "." + esc(extra) + "</p>";
+  }
 
   /* ---------- animation helpers ---------- */
   function runDraw(pickFn, done, pool) {
@@ -1993,8 +2193,13 @@ if (typeof module !== "undefined") {
     }, 90);
   }
   function revealMatch(r) {
-    var done = false, timer = null, gi = 0, pi = 0, y = 0, o = 0, PT = 85, GAP = 550;
+    var done = false, timer = null, gi = 0, pi = 0, y = 0, o = 0, PT = 85, GAP = 550, resumed = false;
     if (G.cancelReveal) G.cancelReveal();
+    if (G.resumeAt && r.games[G.resumeAt.gi]) {
+      gi = G.resumeAt.gi; pi = G.resumeAt.pi; resumed = true;
+      (r.games[gi].seq || []).slice(0, pi).forEach(function (x) { if (x === 0) y++; else o++; });
+    }
+    G.resumeAt = null;
     G.busy = true;
     function chips() { return document.querySelectorAll("#match .gchip"); }
     /* Draws the panel from the state above, so it still works if the screen is redrawn mid-match */
@@ -2022,12 +2227,25 @@ if (typeof module !== "undefined") {
       var tm = document.getElementById("tiemsg"); if (tm) tm.hidden = false;
       if (r.onDone) { var cb = r.onDone; r.onDone = null; cb(); } else render();
     }
+    /* A partial match stops where the timeout is offered, without a result */
+    function pause() {
+      clearTimeout(timer); G.skipReveal = null;
+      var hint = document.getElementById("skiphint"); if (hint) hint.hidden = true;
+      if (PLAN) PLAN.at = { gi: gi, pi: pi };
+      paint();
+      if (r.onPause) r.onPause();
+    }
     G.cancelReveal = function () { if (!done) stop(); };
-    G.skipReveal = function () { if (!done) { gi = r.games.length; finish(); } };
+    G.skipReveal = function () {
+      if (done) return;
+      if (r.partial) { clearTimeout(timer); gi = r.games.length - 1; var lg = r.games[gi]; pi = lg.seq.length; y = lg.you; o = lg.opp; pause(); return; }
+      gi = r.games.length; finish();
+    };
     function tick() {
       if (done) return;
       var g = r.games[gi];
       if (!g) { timer = setTimeout(finish, 250); return; }
+      if (r.partial && gi === r.games.length - 1 && pi >= g.seq.length) { pause(); return; }
       if (!g.seq || pi >= g.seq.length) {
         gi++; pi = 0; y = 0; o = 0; paint();
         timer = setTimeout(tick, g.seq ? GAP : 0);
@@ -2041,7 +2259,7 @@ if (typeof module !== "undefined") {
     }
     if (!document.getElementById("match")) { finish(); return; }
     paint();
-    timer = setTimeout(tick, 400);
+    timer = setTimeout(tick, resumed ? 250 : 400);
   }
   function copyText(t, tag) {
     function ok() { G.copied = tag; var b = document.querySelector('[data-act="' + (tag === "code" ? "copyCode" : "copy") + '"]'); if (b) b.textContent = "Copied"; }
@@ -2165,7 +2383,7 @@ if (typeof module !== "undefined") {
     dailyPlay: function () {
       var day = dayIndex(Date.now()); G.day = day;
       var d = G.daily; if (d && d.today && d.today.day === day) { render(); return; }
-      var draw = dailyDraw(day), m = playMatch(draw.you.ovr, draw.opp.ovr), won = m.winner === 0;
+      var draw = dailyDraw(day), m = FORCED ? takeForced(true) : playMatch(draw.you.ovr, draw.opp.ovr), won = m.winner === 0;
       var games = m.games.map(function (g) { return { you: g.a, opp: g.b, seq: g.seq }; });
       d = d || { streak: 0, best: 0, lastWinDay: 0, history: [], today: null };
       G.dailyView = cloneJ(d);
@@ -2284,6 +2502,37 @@ if (typeof module !== "undefined") {
     if (e.target.id === "nick-input") acts.saveNick();
     else if (e.target.id === "code-input") acts.recover();
   });
+  acts.planPick = function (b) {
+    if (!PLAN) return;
+    var t = tacticOf(b.getAttribute("data-k")); if (!t) return;
+    var edge = t.f(PLAN.mu.you.pr, PLAN.mu.opp.pr);
+    closeOv();
+    if (!PLAN.m) {
+      PLAN.tk = PLAN.first = t.k; PLAN.edge = edge;
+      PLAN.m = MatchSim(PLAN.mu.you.rating, PLAN.mu.opp.rating); PLAN.m.plan = edge; msStart(PLAN.m);
+    } else { PLAN.tk = t.k; PLAN.m.plan = edge; PLAN.m.toLeft = 0; PLAN.to = "switched plan"; }
+    advancePlan();
+  };
+  acts.planCancel = function () { PLAN = null; closeOv(); };
+  acts.toPick = function (b) {
+    if (!PLAN || !PLAN.m) return;
+    var k = b.getAttribute("data-k"), m = PLAN.m;
+    if (k === "switch") { openPlanPicker(true); return; }
+    if (k === "settle") { m.fy = Math.max(m.fy, 0) + 2; m.toLeft = 0; PLAN.to = "settled the nerves"; }
+    else if (k === "broke") { m.gfb = GFB; m.toLeft = 0; PLAN.to = "went for broke"; }
+    closeOv(); advancePlan();
+  };
+  ["play", "countyPlay", "dailyPlay"].forEach(function (n) {
+    var orig = acts[n];
+    acts[n] = function (b) {
+      if (G.busy || PLAN) return;
+      var mu = matchup(n);
+      if (!mu) { orig(b); return; }
+      PLAN = { kind: n, mu: mu, cont: function () { orig(b); }, tk: null, first: null, edge: 0, m: null, at: null, to: "" };
+      openPlanPicker(false);
+    };
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && PLAN && !PLAN.m) acts.planCancel(); });
   function refreshCreateButton() {
     var btn = document.querySelector('[data-act="startCreated"]'), cr = G.create, left = START_POINTS;
     ATTRS.forEach(function (k) { left -= cr.pts[k]; });
