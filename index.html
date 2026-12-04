@@ -1,0 +1,2147 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>The Handball Alley</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column, scoreboard-style numbers, a card that flips in on the draw */
+:root {
+  --bg: #090d12;
+  --surface: #121923;
+  --ink: #eef3f8;
+  --muted: #93a1b3;
+  --line: #243142;
+  --accent: #ffb23e;
+  --accent-ink: #1a1204;
+  --win: #4cc487;
+  --loss: #f0877a;
+  --gold: #ffd27a;
+  --gold-soft: #2a2110;
+  --you-soft: #2a2212;
+  --f-display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  --f-body: "Barlow", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.45;
+  padding-block: 12px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+#app { max-width: 460px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+button { font: inherit; }
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.brand { white-space: nowrap; font-family: var(--f-display); font-weight: 700; font-size: 24px; letter-spacing: 0.02em; line-height: 1; }
+.rec { white-space: nowrap; font-family: var(--f-display); font-weight: 600; font-size: 17px; color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: 0.03em; }
+.rec b { color: var(--ink); font-weight: 700; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.05; }
+h1 { font-size: 64px; font-weight: 700; letter-spacing: 0.01em; }
+h2 { font-size: 30px; font-weight: 700; }
+h3 { font-size: 19px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+p { margin: 0; }
+.lead { font-size: 18px; max-width: 34ch; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.size-btn { appearance: none; cursor: pointer; text-align: left; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.size-btn b { font-family: var(--f-display); font-size: 20px; line-height: 1; font-weight: 700; }
+.size-btn span { font-size: 13px; color: var(--muted); }
+.size-btn.on { border: 2px solid var(--accent); background: var(--you-soft); padding: 9px 11px; }
+.size-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.rules li { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: start; }
+.rules .tag { font-family: var(--f-display); font-weight: 700; font-size: 17px; color: var(--accent); background: var(--you-soft); border-radius: 6px; text-align: center; padding: 1px 0; font-variant-numeric: tabular-nums; }
+.btn { appearance: none; border: 0; cursor: pointer; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 17px; padding: 14px 18px; border-radius: 10px; width: 100%; min-height: 50px; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn:focus-visible, .linkbtn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.row > * { flex: 1 1 140px; }
+
+/* Player card */
+.card { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.card.rare { border: 2px solid var(--gold); background: linear-gradient(180deg, var(--gold-soft), var(--surface) 55%); }
+.c-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.rare-flag { color: var(--gold); }
+.c-main { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.c-name { font-family: var(--f-display); font-weight: 700; font-size: 34px; line-height: 1; min-width: 0; overflow-wrap: anywhere; }
+.c-ovr { text-align: right; line-height: 1; }
+.c-ovr b { display: block; font-family: var(--f-display); font-size: 64px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.c-ovr span { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: var(--muted); }
+.bars { display: grid; gap: 8px; }
+.bar { display: grid; grid-template-columns: 84px 1fr 30px; gap: 10px; align-items: center; font-size: 14px; }
+.bar .track { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.bar .fill { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.card.rare .bar .fill { background: var(--gold); }
+.bar .v { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.card.mini { padding: 12px; gap: 8px; }
+.card.mini .c-name { font-size: 26px; }
+.card.mini .c-ovr b { font-size: 44px; }
+.card.blank { align-items: center; justify-content: center; min-height: 250px; text-align: center; border-style: dashed; color: var(--muted); }
+.card.blank .q { font-family: var(--f-display); font-size: 96px; font-weight: 700; line-height: 1; }
+.card.shuffling .c-name { opacity: 0.8; }
+@keyframes flipin { from { transform: rotateX(70deg) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.card.reveal { animation: flipin 420ms ease-out both; transform-origin: 50% 100%; }
+
+/* Match */
+.match .names { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+.match .side { min-width: 0; overflow-wrap: anywhere; }
+.match .side.r { text-align: right; }
+.match .nm { font-family: var(--f-display); font-weight: 700; font-size: 22px; line-height: 1.05; }
+.match .rt { font-size: 13px; color: var(--muted); }
+.vs { font-family: var(--f-display); font-weight: 600; color: var(--muted); letter-spacing: 0.06em; }
+.games { display: flex; gap: 8px; flex-wrap: wrap; }
+.gchip { font-family: var(--f-display); font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums; padding: 4px 12px; border-radius: 8px; border: 1px solid var(--line); min-width: 82px; text-align: center; }
+.gchip.won { border-color: var(--win); color: var(--win); }
+.gchip.lost { border-color: var(--loss); color: var(--loss); }
+.gchip.pend { color: var(--muted); }
+.gchip small { display: block; font-family: var(--f-body); font-weight: 500; font-size: 11px; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+.verdict { font-family: var(--f-display); font-weight: 700; font-size: 28px; }
+.verdict.win { color: var(--win); }
+.verdict.loss { color: var(--loss); }
+
+/* Form strip and table */
+.form { display: flex; gap: 6px; flex-wrap: wrap; }
+.pip { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; font-family: var(--f-display); font-weight: 700; font-size: 15px; color: #fff; }
+.pip.w { background: var(--win); }
+.pip.l { background: var(--loss); }
+.pip.todo { background: transparent; border: 1px dashed var(--line); color: var(--muted); }
+:root[data-theme="dark"] .pip { color: #0d1411; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pip { color: #0d1411; } }
+.table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.table th { text-align: right; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 0 0 6px 8px; }
+.table th:nth-child(1), .table th:nth-child(2) { text-align: left; padding-left: 0; }
+.table td { padding: 7px 0 7px 8px; border-top: 1px solid var(--line); text-align: right; }
+.table td:nth-child(1) { text-align: left; padding-left: 0; width: 26px; color: var(--muted); }
+.table td:nth-child(2) { text-align: left; padding-left: 0; overflow-wrap: anywhere; font-weight: 500; }
+.table tr.you td { background: var(--you-soft); font-weight: 600; }
+.table tr.cut td { border-top: 2px solid var(--accent); }
+.table-wrap { overflow-x: auto; }
+.bracket { display: grid; gap: 8px; }
+.tie { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 15px; }
+.tie .who { min-width: 0; overflow-wrap: anywhere; }
+.tie .who b { font-weight: 600; }
+.tie .sc { font-family: var(--f-display); font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.tie.mine { border-color: var(--accent); background: var(--you-soft); }
+.big-rec { font-family: var(--f-display); font-weight: 700; font-size: 96px; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.out-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.out-row span:last-child { font-weight: 600; text-align: right; }
+.stat { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+.stat b { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .card.reveal { animation: none; } }
+@media (max-width: 380px) { h1 { font-size: 54px; } .c-ovr b { font-size: 54px; } .bar { grid-template-columns: 74px 1fr 28px; } }
+
+/* Menu, modes and links */
+.linkbtn { appearance: none; background: none; border: 0; color: var(--accent); font-weight: 600; font-size: 15px; padding: 6px 0; cursor: pointer; text-align: left; }
+.top .linkbtn { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.mode { appearance: none; text-align: left; cursor: pointer; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px; width: 100%; font: inherit; }
+.mode h2 { font-size: 32px; }
+.mode .meta { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.mode .status { font-size: 14px; font-weight: 600; color: var(--muted); padding-top: 6px; border-top: 1px solid var(--line); margin-top: 4px; }
+.mode:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.banner { border-radius: 10px; padding: 10px 12px; font-size: 14px; background: var(--gold-soft); border: 1px solid var(--gold); }
+.banner.good { background: var(--you-soft); border-color: var(--accent); font-weight: 600; }
+
+/* Forms */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+input[type="text"] { font: inherit; font-size: 18px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 100%; min-height: 48px; }
+input[type="text"]:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.err { color: var(--loss); font-size: 14px; font-weight: 600; }
+.ok { color: var(--win); font-size: 14px; font-weight: 600; }
+.code { font-family: var(--f-display); font-size: 40px; font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+
+/* Tabs */
+.tabs { display: flex; gap: 8px; }
+.tab { flex: 1 1 0; appearance: none; cursor: pointer; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; font-weight: 600; font-size: 15px; min-height: 44px; }
+.tab.on { border: 2px solid var(--accent); background: var(--you-soft); padding: 9px 7px; }
+.tab:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.table tr.sample td { color: var(--muted); font-style: italic; }
+
+/* Career */
+.train-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.train-btn { appearance: none; cursor: pointer; text-align: left; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 56px; }
+.train-btn b { font-family: var(--f-display); font-size: 20px; line-height: 1.05; font-weight: 700; }
+.train-btn span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.train-btn:hover:not(:disabled) { border-color: var(--accent); }
+.train-btn:disabled { opacity: 0.5; cursor: default; }
+.train-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.rung { text-align: center; padding: 8px 2px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
+.rung.on { border: 2px solid var(--accent); padding: 7px 1px; color: var(--ink); background: var(--you-soft); }
+.rung.done { color: var(--win); border-color: var(--win); }
+.stepper { display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; align-items: center; }
+.stepper .val { font-family: var(--f-display); font-size: 28px; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
+.step { appearance: none; cursor: pointer; width: 46px; height: 46px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 24px; line-height: 1; }
+.step:disabled { opacity: 0.35; cursor: default; }
+.step:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* live scoring */
+.gchip.live { border-color: var(--accent, currentColor); }
+.gchip .sc { display: inline-block; min-width: 3ch; }
+.gchip .sc.up { animation: ptup .18s ease-out; }
+.gchip .sc.dn { animation: ptdn .18s ease-out; }
+@keyframes ptup { from { transform: translateY(3px); opacity: .6; } to { transform: none; opacity: 1; } }
+@keyframes ptdn { from { transform: translateY(-3px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gchip .sc.up, .gchip .sc.dn { animation: none; } }
+.match[id] { cursor: pointer; }
+
+/* cup draw tree */
+.tree { position: relative; display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+.tcol { display: flex; flex-direction: column; justify-content: space-around; gap: 8px; flex: 0 0 160px; scroll-snap-align: start; }
+.thead { font-family: var(--f-display); font-weight: 700; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.bt { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 14px; }
+.bt.mine { border-color: var(--accent); background: var(--you-soft); }
+.bp { display: flex; justify-content: space-between; gap: 6px; padding: 6px 8px; min-height: 20px; }
+.bp + .bp { border-top: 1px solid var(--line); }
+.bp span { min-width: 0; overflow-wrap: anywhere; }
+.bp b { font-variant-numeric: tabular-nums; }
+.bp.w { font-weight: 600; }
+.bp.x { color: var(--muted); }
+.bp.me span { color: var(--accent); }
+.bt.tbd .bp { color: var(--muted); }
+
+/* sharing */
+a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }
+.share-img { display: block; width: 100%; max-width: 300px; margin: 0 auto 12px; border-radius: 12px; border: 1px solid var(--line); }
+h3.sub { margin: 14px 0 8px; }
+
+/* home, in a dark app style */
+.home-top { align-items: center; }
+.logo { display: flex; line-height: 0; }
+.avatar { appearance: none; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font-family: var(--f-display); font-weight: 700; font-size: 20px; cursor: pointer; }
+.avatar:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.hero { text-align: center; padding: 18px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hero .kick { font-family: var(--f-display); font-weight: 600; font-size: 22px; letter-spacing: 0.32em; color: var(--accent); padding-left: 0.32em; }
+.hero .word { font-size: 104px; font-weight: 700; letter-spacing: 0.02em; line-height: 0.9; }
+.hero .tag { font-size: 20px; font-weight: 500; max-width: 24ch; margin-top: 10px; }
+.btn.big { font-size: 20px; min-height: 60px; border-radius: 14px; }
+.sec { font-size: 13px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin-top: 10px; }
+.rowcard { appearance: none; width: 100%; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 14px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; font: inherit; }
+.rowcard:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.rowcard .ic { flex: 0 0 52px; height: 52px; display: grid; place-items: center; font-size: 26px; border-radius: 14px; background: #0d141c; border: 1px solid var(--line); }
+.rowcard .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rowcard .tx b { font-size: 19px; font-weight: 600; }
+.rowcard .tx span { font-size: 14px; color: var(--muted); }
+.rowcard .pill { flex: none; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 15px; padding: 8px 16px; border-radius: 999px; }
+.rowcard .arrow { flex: none; color: var(--muted); font-size: 28px; line-height: 1; }
+.foot { text-align: center; padding-top: 6px; }
+
+/* daily + county */
+.streak{display:flex;align-items:baseline;gap:10px}
+.streak b{font-size:44px;line-height:1;color:var(--accent)}
+.streak span{color:var(--muted)}
+.form{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 4px}
+.pip{width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.pip.w{background:#1f6b45;color:#dff7e8}.pip.l{background:#6b2530;color:#fbe2e5}
+.vsline{text-align:center;color:var(--muted);font-weight:700;letter-spacing:.12em;margin:6px 0}
+.select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line,#2a3442);background:var(--surface-2,#0e141c);color:inherit;font:inherit;margin-top:6px}
+.field{margin:14px 0 8px}
+.tiemsg{margin:10px 0 0;text-align:center}
+</style>
+
+<div id="app"></div>
+
+<script>
+/* SETTINGS: the only part you edit if you host this file yourself.
+   To turn on the online leaderboard, paste your Google Apps Script web app address between the quotes.
+   Leave it empty to play without an online leaderboard (scores then stay on the player's own device).
+   SHARE_URL: the web address you want in shared messages. Leave empty to use the page's own address. */
+window.GAME_CONFIG = { API_URL: "", SHARE_URL: "" };
+</script>
+<script>
+/* ENGINE: players, match simulation, league and championship flow (no DOM) */
+var W = { L: 0.2, R: 0.2, P: 0.25, S: 0.35 };
+var SCALE = 30, SERVE = 5, FORM = 2.5;
+var RARE = { "Paul Brady": 1, "Robbie McCarthy": 1, "Catriona Casey": 1, "David Walsh": 1, "Diarmaid Nash": 1 };
+
+var RAW = [
+["Paul Brady","Cavan","Men","Legend",93,95,92,99],
+["Robbie McCarthy","Westmeath","Men","Current",90,91,91,94],
+["Catriona Casey","Cork","Women","Legend",90,92,86,98],
+["David Walsh","Cork","Men","Current",90,91,95,88],
+["Diarmaid Nash","Clare","Men","Current",94,82,88,94],
+["Martina McMahon","Limerick","Women","Current",92,84,90,90],
+["Ciana N\u00ed Churraoin","Galway","Women","Current",86,90,84,91],
+["Peter Funchion","Kilkenny","Men","Current",87,88,86,87],
+["Eoin Kennedy","Dublin","Men","Legend",86,88,82,92],
+["Michael Finnegan","Cavan","Men","Legend",84,92,90,86],
+["Martin Mulkerrins","Galway","Men","Current",86,86,91,85],
+["Daniel Relihan","Cork","Men","Current",86,87,80,90],
+["Colin Crehan","Clare","Men","Current",85,86,84,87],
+["Killian Carroll","Cork","Men","Current",85,86,87,86],
+["Fiona Tully","Roscommon","Women","Current",85,89,82,89],
+["Aisling Reilly","Antrim","Women","Legend",84,86,80,90],
+["Michael Hedigan","Cork","Men","Current",84,85,86,84],
+["Paddy Funchion","Kilkenny","Men","Current",84,85,83,85],
+["Conor McElduff","Tyrone","Men","Veteran",82,86,83,84],
+["Charly Shanks","Armagh","Men","Veteran",83,83,84,85],
+["Niamh Heffernan","Galway","Women","Current",82,84,80,83],
+["Eilise McCrory","Tyrone","Women","Current",82,83,81,83],
+["Gavin Coyle","Monaghan","Men","Current",82,83,81,82],
+["Eoghan McGinnity","Monaghan","Men","Rising",80,82,80,81],
+["Gary McConnell","Meath","Men","Current",81,82,80,81],
+["Mollie Dagg","Kildare","Women","Current",80,82,79,81],
+["Tadhg O'Neill","Cork","Men","Current",80,81,81,80],
+["Aishling O'Keeffe","Cork","Women","Veteran",78,80,76,84],
+["Dominick Lynch","Kerry","Men","Veteran",76,78,72,82],
+["Maria Daly","Kerry","Women","Veteran",76,78,73,79],
+["Carmel Kelleher","Cork","Women","Current",77,79,75,78],
+["Kyle Jordan","Kilkenny","Men","Rising",76,77,78,76],
+["Colin Corbett","Clare","Men","Current",76,77,77,76],
+["Caitr\u00edona Millane","Clare","Women","Current",75,77,74,77],
+["Jack Doyle","Kilkenny","Men","Rising",75,76,77,75],
+["Cormac Finn","Sligo","Men","Rising",75,76,76,75],
+["Rory Grace","Tipperary","Men","Rising",74,75,76,74],
+["Michael Gregan","Wicklow","Men","Veteran",72,74,70,76],
+["Hannah Dagg","Kildare","Women","Rising",72,74,71,73],
+["Caislin Tracey","Tyrone","Women","Rising",72,73,72,72],
+/* Added Dec 2026 from the men's 4-Wall ranking points and 2026 entry list. Ratings are estimates from ranking points, not official. */
+["Brendan Fleming","Cork","Men","Veteran",76,85,84,78],
+["Gavin Buggy","Wexford","Men","Veteran",84,81,78,78],
+["Caolan Daly","Tyrone","Men","Current",81,75,82,74],
+["Niall O'Connor","Kildare","Men","Current",75,74,85,74],
+["Shane Dunne","Kilkenny","Men","Current",81,73,82,83],
+["Cian O'Driscoll","Cork","Men","Current",77,80,77,83],
+["Niall Joyce","Mayo","Men","Current",76,78,81,81],
+["Gearoid Healy","Cork","Men","Current",80,81,79,73],
+["Oran Kiernan","Monaghan","Men","Current",82,74,73,80],
+["Sean Coughlan","Clare","Men","Current",80,73,74,74],
+["Evan Murphy","Limerick","Men","Current",75,72,78,74],
+["Jerome Willoughby","Wicklow","Men","Current",80,70,72,71],
+["Ian McLoughlin","Mayo","Men","Current",71,74,78,69],
+["Seamus Conneely","Galway","Men","Current",69,76,77,79],
+["Kevin Diggins","Kildare","Men","Current",71,77,69,69],
+["Joe Devereux","Wexford","Men","Current",72,69,69,74],
+["James Brady","Cavan","Men","Veteran",70,70,78,73],
+["Joe Dillon","Cavan","Men","Current",71,79,78,68],
+["Jordan O'Neill","Antrim","Men","Current",76,78,71,68],
+["Paddy Murphy","Mayo","Men","Current",74,72,77,79],
+["John Hayes","Kilkenny","Men","Rising",76,76,73,76],
+["Pat Conway","Galway","Men","Veteran",76,76,68,75],
+["Ger Coonan","Tipperary","Men","Current",76,68,72,70],
+["Ben Devlin","Cavan","Men","Current",69,75,71,77],
+["Shane Hedigan","Cork","Men","Current",74,70,68,68],
+["Jack O'Shea","Kerry","Men","Current",74,77,74,67],
+["Conor O'Gorman","Monaghan","Men","Current",66,69,69,68],
+["Ollie Cassidy","Mayo","Men","Current",72,75,74,72],
+["Cian Dunning","Cork","Men","Rising",71,71,68,72],
+["Brian Mahon","Kilkenny","Men","Current",67,73,64,71],
+["Chris Doyle","Wicklow","Men","Current",70,67,75,71],
+["Eamon Hawe","Kilkenny","Men","Veteran",64,66,70,72],
+["Ryan Mullan","Tyrone","Men","Current",70,73,68,68],
+["Joe McCann","Mayo","Men","Veteran",73,66,74,67],
+["Mark Rainey","Antrim","Men","Current",64,65,69,74],
+["Sean Kerr","Tyrone","Men","Current",68,74,66,69],
+["Patrick Clerkin","Cavan","Men","Current",63,68,70,65],
+["Shane Walsh","Clare","Men","Veteran",65,73,71,64],
+["Mark Doyle","Wexford","Men","Current",74,68,65,65],
+["Eddie Halligan","Cavan","Men","Veteran",69,66,69,65],
+["Shane O'Neill","Tyrone","Men","Veteran",63,74,71,69],
+["Eoin Brennan","Kilkenny","Men","Current",64,73,66,64],
+["Shane O'Brien","Cork","Men","Veteran",63,70,67,64],
+["Patrick McCrory","Tyrone","Men","Current",70,72,71,63],
+["Myles Carroll","Kildare","Men","Current",74,62,66,73],
+["Jack Holden","Kilkenny","Men","Current",71,66,67,70],
+["Tadgh Carroll","Cork","Men","Current",65,67,71,66],
+["Noel Holohan","Wexford","Men","Veteran",70,69,62,63],
+["John Coggeran","Roscommon","Men","Veteran",64,71,68,65],
+["Diarmuid Mulkerrins","Galway","Men","Current",72,66,70,70],
+["Jason Kelly","Galway","Men","Veteran",63,74,67,73],
+["James Stanners","Wexford","Men","Veteran",70,68,70,72],
+["Matthew McCartan","Tyrone","Men","Current",71,65,65,72],
+["Galen Riordan","Wexford","Men","Current",64,74,71,74],
+["Conor Holden","Kilkenny","Men","Current",65,70,71,68],
+["Fíachra Ó Duill","Armagh","Men","Current",68,69,69,64]
+];
+
+var PLAYERS = RAW.map(function (r, i) {
+  var p = { id: i, name: r[0], county: r[1], cat: r[2], era: r[3], L: r[4], R: r[5], P: r[6], S: r[7] };
+  p.ovr = Math.round(W.L * p.L + W.R * p.R + W.P * p.P + W.S * p.S + 1e-9);
+  p.rare = !!RARE[p.name];
+  return p;
+});
+
+/* Draws and opponent fields use rnd() so the weekly challenge can be seeded. Matches always use Math.random(). */
+var rnd = Math.random;
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function withSeed(seed, fn) {
+  var old = rnd; rnd = mulberry32(seed);
+  try { return fn(); } finally { rnd = old; }
+}
+
+function shuffle(a) {
+  a = a.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(rnd() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function surname(n) { var parts = n.split(" "); return parts[parts.length - 1]; }
+
+/* Doubles: average rating plus a bonus when the pair covers both hands well */
+function handCover(a, b) {
+  var cover = (Math.max(a.L, b.L) + Math.max(a.R, b.R)) / 2;
+  var avg = (a.L + a.R + b.L + b.R) / 4;
+  return Math.max(0, (cover - avg) * 0.5);
+}
+function teamRating(a, b) { return (a.ovr + b.ovr) / 2 + handCover(a, b); }
+
+function gauss() {
+  var u = 0, v = 0;
+  while (!u) u = Math.random();
+  while (!v) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+/* Serve-only scoring: only the server can win a point; losing the rally hands over the serve */
+function playGame(rA, rB, target, aServes) {
+  var fa = rA + gauss() * FORM, fb = rB + gauss() * FORM;
+  var a = 0, b = 0, srv = aServes ? 0 : 1, seq = [];
+  while (a < target && b < target) {
+    var diff = srv === 0 ? (fa + SERVE) - fb : (fb + SERVE) - fa;
+    var p = 1 / (1 + Math.exp(-diff / SCALE));
+    if (Math.random() < p) { if (srv === 0) { a++; seq.push(0); } else { b++; seq.push(1); } }
+    else srv = 1 - srv;
+  }
+  return { a: a, b: b, seq: seq };
+}
+
+/* Two games to 15, then a tiebreak to 11 if the games are level */
+function playMatch(rA, rB) {
+  var games = [], wa = 0, wb = 0, pf = 0, pa = 0;
+  function add(g) { games.push(g); pf += g.a; pa += g.b; if (g.a > g.b) wa++; else wb++; }
+  add(playGame(rA, rB, 15, Math.random() < 0.5));
+  add(playGame(rA, rB, 15, games[0].a < games[0].b));
+  if (wa === 1 && wb === 1) add(playGame(rA, rB, 11, Math.random() < 0.5));
+  return { games: games, winner: wa > wb ? 0 : 1, wa: wa, wb: wb, pf: pf, pa: pa };
+}
+
+function roundRobin(n) {
+  var ids = [], rounds = [], r, i;
+  for (i = 0; i < n; i++) ids.push(i);
+  for (r = 0; r < n - 1; r++) {
+    var m = [];
+    for (i = 0; i < n / 2; i++) m.push([ids[i], ids[n - 1 - i]]);
+    rounds.push(m);
+    ids.splice(1, 0, ids.pop());
+  }
+  return rounds;
+}
+
+function drawPlayer(excludeIds) {
+  var pool = PLAYERS.filter(function (p) { return excludeIds.indexOf(p.id) < 0; });
+  return pool[Math.floor(rnd() * pool.length)];
+}
+
+/* League sizes: singles players / doubles pairs in the league */
+var SIZES = {
+  short:  { key: "short",  name: "Short",  s: 8,  d: 8 },
+  medium: { key: "medium", name: "Medium", s: 20, d: 12 },
+  full:   { key: "full",   name: "Full",   s: 40, d: 20 }
+};
+function topN(n) { return n <= 8 ? 4 : 8; }
+function koRounds(n) { return topN(n) === 4 ? 2 : 3; }
+function phaseTotal(n) { return (n - 1) + koRounds(n); }
+function seasonTarget(size) { return phaseTotal(size.s) + phaseTotal(size.d); }
+
+/* type: "singles" | "doubles". n: number of entrants. Entrant 0 is always the user. */
+function newPhase(type, you, partner, n) {
+  var ents = [], pool, i;
+  if (type === "singles") {
+    ents.push({ id: 0, name: you.name, short: surname(you.name), rating: you.ovr, members: [you], you: true });
+    pool = shuffle(PLAYERS.filter(function (p) { return p.id !== you.id; })).slice(0, n - 1);
+    for (i = 0; i < n - 1; i++) {
+      ents.push({ id: i + 1, name: pool[i].name, short: surname(pool[i].name), rating: pool[i].ovr, members: [pool[i]], you: false });
+    }
+  } else {
+    ents.push({ id: 0, name: you.name + " & " + partner.name, short: surname(you.name) + " / " + surname(partner.name), rating: teamRating(you, partner), members: [you, partner], you: true });
+    pool = shuffle(PLAYERS.filter(function (p) { return p.id !== you.id && p.id !== partner.id; })).slice(0, (n - 1) * 2);
+    for (i = 0; i < n - 1; i++) {
+      var a = pool[i * 2], b = pool[i * 2 + 1];
+      ents.push({ id: i + 1, name: a.name + " & " + b.name, short: surname(a.name) + " / " + surname(b.name), rating: teamRating(a, b), members: [a, b], you: false });
+    }
+  }
+  return buildPhase(type, ents, n);
+}
+
+function buildPhase(type, ents, n) {
+  var stats = ents.map(function () { return { w: 0, l: 0, pf: 0, pa: 0 }; });
+  return {
+    type: type, n: n, top: topN(n), ents: ents, rounds: roundRobin(n), ri: 0, stats: stats,
+    stage: "league", ko: null, champion: null, userIn: false,
+    results: [], rec: { w: 0, l: 0 },
+    tb: ents.map(function () { return rnd(); })
+  };
+}
+
+function opponentOf(ph, fx) { return ph.ents[fx[0] === 0 ? fx[1] : fx[0]]; }
+function userFixture(ph) {
+  var r = ph.rounds[ph.ri];
+  for (var i = 0; i < r.length; i++) if (r[i][0] === 0 || r[i][1] === 0) return r[i];
+  return null;
+}
+
+function userResult(ph, a, b, res, label) {
+  /* returns the result from the user's point of view, or null if the user was not playing */
+  if (a !== 0 && b !== 0) return null;
+  var youIsA = a === 0, opp = ph.ents[youIsA ? b : a];
+  /* seq: 0 = you scored, 1 = opponent scored (point by point, for the live reveal) */
+  var games = res.games.map(function (g) {
+    var s = g.seq ? (youIsA ? g.seq : g.seq.map(function (x) { return 1 - x; })) : null;
+    return youIsA ? { you: g.a, opp: g.b, seq: s } : { you: g.b, opp: g.a, seq: s };
+  });
+  var won = (res.winner === 0) === youIsA;
+  var out = { opp: opp, games: games, won: won, label: label };
+  ph.results.push(out);
+  if (won) ph.rec.w++; else ph.rec.l++;
+  return out;
+}
+
+function playLeagueRound(ph) {
+  var round = ph.rounds[ph.ri], mine = null, i;
+  for (i = 0; i < round.length; i++) {
+    var a = round[i][0], b = round[i][1];
+    var res = playMatch(ph.ents[a].rating, ph.ents[b].rating);
+    var sa = ph.stats[a], sb = ph.stats[b];
+    sa.pf += res.pf; sa.pa += res.pa; sb.pf += res.pa; sb.pa += res.pf;
+    if (res.winner === 0) { sa.w++; sb.l++; } else { sb.w++; sa.l++; }
+    var ur = userResult(ph, a, b, res, "League, round " + (ph.ri + 1));
+    if (ur) mine = ur;
+  }
+  ph.ri++;
+  if (ph.ri >= ph.rounds.length) { if (ph.noChamp) ph.stage = "done"; else seedChampionship(ph); }
+  return mine;
+}
+
+function tableOrder(ph) {
+  var rows = ph.ents.map(function (e, i) { return { ent: e, st: ph.stats[i], tb: ph.tb[i] }; });
+  rows.sort(function (x, y) {
+    if (y.st.w !== x.st.w) return y.st.w - x.st.w;
+    var dx = x.st.pf - x.st.pa, dy = y.st.pf - y.st.pa;
+    if (dy !== dx) return dy - dx;
+    return y.tb - x.tb;
+  });
+  return rows;
+}
+
+function seedChampionship(ph) {
+  var order = tableOrder(ph).slice(0, ph.top).map(function (r) { return r.ent.id; });
+  var pairs = ph.top === 4 ? [[0, 3], [1, 2]] : [[0, 7], [3, 4], [1, 6], [2, 5]];
+  ph.seeds = order;
+  ph.userIn = order.indexOf(0) >= 0;
+  ph.ko = [pairs.map(function (p) { return { a: order[p[0]], b: order[p[1]] }; })];
+  ph.stage = "champ";
+  if (!ph.userIn) { while (ph.stage === "champ") playChampStep(ph); } /* user is out: run it in the background */
+}
+
+function playTie(ph, t, label) {
+  var res = playMatch(ph.ents[t.a].rating, ph.ents[t.b].rating);
+  t.res = res;
+  t.win = res.winner === 0 ? t.a : t.b;
+  return userResult(ph, t.a, t.b, res, label);
+}
+
+function koName(ph, round) {
+  var left = (ph.krounds || koRounds(ph.n)) - round;
+  return left === 1 ? "final" : left === 2 ? "semi-final" : left === 3 ? "quarter-final" : left === 4 ? "round of 16" : "round of 32";
+}
+
+/* Plays the current knockout round. If the user is out afterwards, the rest is simulated. */
+function playChampStep(ph) {
+  var round = ph.ko.length - 1, ties = ph.ko[round], mine = null;
+  var label = (ph.cup ? "Cup " : "Championship ") + koName(ph, round);
+  ties.forEach(function (t) { var ur = playTie(ph, t, label); if (ur) mine = ur; });
+  var winners = ties.map(function (t) { return t.win; });
+  if (winners.length === 1) { ph.champion = winners[0]; ph.stage = "done"; return mine; }
+  var next = [];
+  for (var i = 0; i < winners.length; i += 2) next.push({ a: winners[i], b: winners[i + 1] });
+  ph.ko.push(next);
+  if (winners.indexOf(0) < 0) { while (ph.stage === "champ") playChampStep(ph); }
+  return mine;
+}
+
+function simLeague(ph) {
+  var out = [];
+  while (ph.stage === "league") { var r = playLeagueRound(ph); if (r) out.push(r); }
+  return out;
+}
+
+/* Whole season with automatic play, used for testing */
+function autoSeason(you, size) {
+  size = size || SIZES.short;
+  var s = newPhase("singles", you, null, size.s);
+  simLeague(s);
+  while (s.stage === "champ") playChampStep(s);
+  var partner = drawPlayer([you.id]);
+  var d = newPhase("doubles", you, partner, size.d);
+  simLeague(d);
+  while (d.stage === "champ") playChampStep(d);
+  return { w: s.rec.w + d.rec.w, l: s.rec.l + d.rec.l, s: s, d: d, partner: partner };
+}
+
+/* ---------- Weekly challenge: same draw and field for everyone in a given week ---------- */
+function weekIndex(ms) { return Math.floor((Math.floor(ms / 86400000) + 3) / 7); } /* weeks start on Monday (UTC) */
+var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function weekLabel(idx) {
+  var d = new Date((idx * 7 - 3) * 86400000);
+  return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()];
+}
+function weeklyDraw(week) {
+  return withSeed(week * 7919 + 13, function () {
+    var you = drawPlayer([]);
+    var partner = drawPlayer([you.id]);
+    return { you: you, partner: partner };
+  });
+}
+function weeklyPhase(type, week, you, partner) {
+  return withSeed(week * 104729 + (type === "singles" ? 1 : 2), function () { return newPhase(type, you, partner, 8); });
+}
+function unbeatenRun(phases) {
+  var run = 0;
+  for (var p = 0; p < phases.length; p++) {
+    var rs = phases[p].results;
+    for (var i = 0; i < rs.length; i++) { if (rs[i].won) run++; else return run; }
+  }
+  return run;
+}
+
+/* ---------- Career mode ---------- */
+var GRADES = [
+  { key: "jb", name: "Junior B", mean: 48, sd: 6, lo: 36, hi: 62, roster: true, minSeasons: 4 },
+  { key: "j", name: "Junior", mean: 60, sd: 5, lo: 48, hi: 74, roster: true, minSeasons: 4 },
+  { key: "i", name: "Intermediate", mean: 71, sd: 4, lo: 60, hi: 84, roster: true, minSeasons: 3 },
+  { key: "s", name: "Senior", real: true }
+];
+var ATTRS = ["L", "R", "P", "S"];
+var ATTR_NAME = { L: "Left hand", R: "Right hand", P: "Power", S: "Skill" };
+var START_BASE = 40, START_POINTS = 12;
+var NAMES_M = ["Cian","Ois\u00edn","Conor","Se\u00e1n","Darragh","Ciar\u00e1n","Niall","Fionn","Rory","Aidan","Donal","Kevin","Padraig","Brian","Liam","Declan","Ronan","Colm","Dara","Cathal","Shane","Barry","Eamon","Jack","Luke","Tom","Ben","Adam","Harry","Noel"];
+var NAMES_F = ["Aoife","Sin\u00e9ad","Niamh","Ciara","R\u00f3is\u00edn","Orla","Siobh\u00e1n","M\u00e1ire","Caoimhe","Eimear","Clodagh","Gr\u00e1inne","Sorcha","Laura","Emma","Ava","Grace","Sophie","Leah","Hannah","Roisin","Muireann","Saoirse","Una","Edel","Lucy","Amy","Kate","Anna","Nora"];
+var SURNAMES = ["Byrne","Ryan","Doyle","Gallagher","Doherty","Lynch","Murray","Quinn","Moore","McLoughlin","Connolly","Daly","Healy","Brennan","Burke","Collins","Cullen","Dempsey","Farrell","Fitzgerald","Flynn","Hayes","Keane","Kiely","Maguire","Nolan","O'Connor","Reilly","Sheridan","Sweeney","Tierney","Whelan","Boyle","Hughes","McGrath","Devlin","Murphy","Kelly","O'Brien","Hanley","Brogan","Rooney","Regan","Slattery","Cassidy","Duffy","Egan","Heffron","Kinsella","Lawlor"];
+var COUNTIES = ["Antrim","Armagh","Carlow","Cavan","Clare","Cork","Derry","Donegal","Down","Dublin","Fermanagh","Galway","Kerry","Kildare","Kilkenny","Laois","Leitrim","Limerick","Longford","Louth","Mayo","Meath","Monaghan","Offaly","Roscommon","Sligo","Tipperary","Tyrone","Waterford","Westmeath","Wexford","Wicklow"];
+var REAL_NAMES = {};
+PLAYERS.forEach(function (p) { REAL_NAMES[p.name] = 1; });
+
+function ovrOf(p) { return Math.round(W.L * p.L + W.R * p.R + W.P * p.P + W.S * p.S + 1e-9); }
+function pick(arr) { return arr[Math.floor(rnd() * arr.length)]; }
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function gaussR() {
+  var u = 0, v = 0;
+  while (!u) u = rnd();
+  while (!v) v = rnd();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function fakeName(usedSurnames) {
+  for (var k = 0; k < 60; k++) {
+    var first = pick(rnd() < 0.5 ? NAMES_M : NAMES_F), last = pick(SURNAMES), n = first + " " + last;
+    if (!REAL_NAMES[n] && !usedSurnames[last]) { usedSurnames[last] = 1; return n; }
+  }
+  return pick(NAMES_M) + " " + pick(SURNAMES) + "-" + Math.floor(rnd() * 90 + 10);
+}
+function makeFictional(grade, used) {
+  var t = clamp(grade.mean + grade.sd * gaussR(), grade.lo, grade.hi);
+  var p = { id: -1, name: fakeName(used), county: pick(COUNTIES), cat: "Fictional", era: grade.name, rare: false };
+  ATTRS.forEach(function (k) { p[k] = clamp(Math.round(t + (rnd() - 0.5) * 12), 30, 99); });
+  p.ovr = ovrOf(p);
+  return p;
+}
+/* Career grades: real players from the 2026 4-Wall entry list (men's singles).
+   Ratings are NOT official. Players are ordered by 2026 ranking points, then spread across the grade's range. */
+var ROSTER_RAW = {
+ i: [
+  ["Jack Doyle","Kilkenny",86,80,79,80],
+  ["Cian O'Driscoll","Cork",79,82,79,85],
+  ["Niall Joyce","Mayo",78,80,83,83],
+  ["Gearoid Healy","Cork",81,82,81,74],
+  ["Oran Kiernan","Monaghan",83,75,74,81],
+  ["Sean Coughlan","Clare",80,73,74,74],
+  ["Evan Murphy","Limerick",76,72,78,74],
+  ["Jerome Willoughby","Wicklow",80,71,72,71],
+  ["Ian McLoughlin","Mayo",71,74,78,69],
+  ["Seamus Conneely","Galway",69,76,77,79],
+  ["Joe Dillon","Cavan",70,78,77,67],
+  ["John Hayes","Kilkenny",76,75,72,75],
+  ["Shane Hedigan","Cork",73,69,67,67],
+  ["Conor O'Gorman","Monaghan",66,68,68,68],
+  ["Cian Dunning","Cork",70,71,68,71],
+  ["Brian Mahon","Kilkenny",66,72,63,70],
+  ["Patrick Clerkin","Cavan",62,67,69,64],
+  ["Jack Holden","Kilkenny",70,65,66,69],
+  ["Ciaran Neary","Kilkenny",65,64,67,67],
+  ["Josh Kavanagh","Wicklow",65,60,71,65],
+  ["Ciaran Malone","Clare",64,62,65,64],
+  ["Fíachra Ó Dúill","Armagh",67,58,70,64],
+  ["Conor Cooney","Clare",66,59,62,68]
+ ],
+ j: [
+  ["Paddy Murphy","Mayo",72,70,75,77],
+  ["Ben Devlin","Cavan",67,73,69,76],
+  ["Chris Doyle","Wicklow",69,67,75,71],
+  ["Eoin Brennan","Kilkenny",65,73,67,64],
+  ["Myles Carroll","Kildare",74,63,66,73],
+  ["Anthony Fitzgerald","Waterford",66,73,62,70],
+  ["Gary Donohue","Wicklow",66,70,72,71],
+  ["Lorcan Conlon","Mayo",68,70,72,69],
+  ["Ruairi Kerr","Tyrone",63,68,64,72],
+  ["Kevin Barrett","Carlow",62,64,61,60],
+  ["John Doheny","Kilkenny",66,59,69,67],
+  ["Wayne Kinsella","Wicklow",63,61,69,62],
+  ["Jamie Barnes","Wexford",67,61,64,66],
+  ["Callum Gallagher","Monaghan",68,67,64,64],
+  ["Aaron Geoghegan","Carlow",58,64,57,65],
+  ["Szymon Polewski","Monaghan",63,62,57,66],
+  ["Oisin Ó Culain","Galway",56,61,59,60],
+  ["Ned Reilly","Tipperary",62,65,66,66],
+  ["Cian O'Donnell","Galway",59,58,59,59],
+  ["Paul Donnelly","Tyrone",62,64,61,61],
+  ["Jack McNeela","Galway",56,58,61,62],
+  ["Naoise O'Flatharta","Galway",61,61,61,60],
+  ["Jamie Balfe","Kildare",62,64,57,59],
+  ["Jack Turley","Down",57,52,57,60],
+  ["Alan Gilmartin","Mayo",56,58,60,55],
+  ["Eoghan Daly","Cork",61,60,54,60],
+  ["Sean Moughan","Galway",59,57,54,55],
+  ["Shane Lawless","Galway",56,55,59,58],
+  ["Gordon Nolan","Roscommon",49,57,52,52],
+  ["Killian Kerr","Tyrone",59,57,59,48],
+  ["Tony Leyden","Clare",55,57,52,56],
+  ["Se McDonald","Mayo",50,57,47,46],
+  ["Ramunas Ramanauskas","Monaghan",49,53,57,50],
+  ["Evan Corbett","Clare",54,53,53,51]
+ ],
+ jb: [
+  ["James Dempsey","Galway",60,62,59,62],
+  ["Conor Horan","Wexford",63,57,55,64],
+  ["William Quaile","Wicklow",61,56,53,63],
+  ["Steven O'Neill","Antrim",61,62,52,62],
+  ["James Purcell","Kilkenny",61,62,55,56],
+  ["Bosco Hurley","Cork",57,53,54,63],
+  ["Cathal O'Connell","Galway",58,54,54,60],
+  ["Eoin Fields","Carlow",57,62,52,56],
+  ["Robert McMahon","Galway",51,52,57,57],
+  ["Cahir Owens","Tyrone",57,57,51,51],
+  ["Adam Coggeran","Roscommon",52,51,60,54],
+  ["Eoin Hegarty","Limerick",59,54,59,56],
+  ["Andrew O'Dwyer","Laois",54,50,59,52],
+  ["Thomas Doran","Wexford",54,54,57,50],
+  ["Padraic McNeela","Galway",53,51,49,52],
+  ["Colm Naughton","Sligo",50,59,53,51],
+  ["Colm Ó Muircheartaigh","Dublin",50,50,54,49],
+  ["David Reilly","Tipperary",50,59,53,52],
+  ["Adam Doris","Armagh",53,52,54,47],
+  ["Conor Keenan","Tyrone",47,53,55,58],
+  ["Eanna McInerney","Tipperary",53,53,57,46],
+  ["Peadar Magill","Armagh",56,52,54,48],
+  ["Gerard Murphy","Mayo",49,47,47,56],
+  ["Colin Brosnan","Cork",53,55,55,48],
+  ["Calum Lennon","Down",46,46,48,48],
+  ["Paddy Nolan","Kilkenny",56,55,55,48],
+  ["Brian Norris","Dublin",54,54,50,45],
+  ["Willy Byrne","Wexford",50,50,46,53],
+  ["Conor Condon","Kilkenny",44,45,51,55],
+  ["Fionn Slattery","Clare",44,46,52,52],
+  ["Oisin Donnellan","Clare",46,45,43,54],
+  ["Keith Crehan","Galway",43,45,44,45],
+  ["Ailill Martin","Dublin",53,42,44,51],
+  ["Eanna Keleghan","Galway",42,44,49,43],
+  ["Daragh Kyne","Galway",52,45,46,52],
+  ["Dominick Roche","Kilkenny",43,47,41,49],
+  ["Jack Hanley","Mayo",44,45,48,50],
+  ["Jay Ryder","Mayo",50,43,47,43],
+  ["Brian McAleer","Tyrone",40,47,44,41],
+  ["Dylan Foley","Tipperary",45,51,39,40],
+  ["Alan Leamy","Clare",45,50,43,49],
+  ["Mark Menton","Wicklow",45,50,47,49],
+  ["Orrin McAleer","Tyrone",41,48,44,44],
+  ["Cian Brady","Mayo",46,38,44,43],
+  ["Aaron Grant","Limerick",47,45,43,39],
+  ["Sean Reilly","Armagh",41,48,48,42],
+  ["Peter Carleton","Antrim",42,43,39,40],
+  ["Patrick Brennan","Kilkenny",42,47,38,39],
+  ["Dean Farrell","Kilkenny",36,45,40,39],
+  ["Sean Niland","Mayo",43,41,45,47],
+  ["Adrian Farrell","Kilkenny",41,36,43,42],
+  ["Mikey Kirwan","Kilkenny",40,38,36,35],
+  ["Mason Clifford","Kilkenny",45,46,46,46],
+  ["Steven Doheny","Cork",43,40,36,37],
+  ["Aaron Shanahan","Clare",36,38,39,40],
+  ["Tadhg Donnellon","Clare",44,35,36,45],
+  ["Jason McDonagh","Galway",39,36,42,39]
+ ]
+};
+function hashStr(t) { var h = 5381, i; for (i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h; }
+var ROSTERS = {};
+Object.keys(ROSTER_RAW).forEach(function (k) {
+  var gname = GRADES.filter(function (g) { return g.key === k; })[0].name;
+  ROSTERS[k] = ROSTER_RAW[k].map(function (e) {
+    var p = { id: -1, name: e[0], county: e[1], cat: gname, era: gname, rare: false, L: e[2], R: e[3], P: e[4], S: e[5] };
+    p.ovr = ovrOf(p);
+    REAL_NAMES[p.name] = 1;
+    return p;
+  });
+});
+var INTERMEDIATE_PLAYERS = ROSTERS.i;
+
+/* Senior: Paul Brady is in every league and every cup. The rest lean towards the best players. */
+var STAR = "Paul Brady";
+function seniorField() {
+  var brady = PLAYERS.filter(function (p) { return p.name === STAR; })[0];
+  var rest = PLAYERS.filter(function (p) { return p.name !== STAR; }).sort(function (a, b) { return b.ovr - a.ovr; });
+  var top = shuffle(rest.slice(0, 15)).slice(0, 5), low = shuffle(rest.slice(15)).slice(0, 5);
+  return [brady].concat(top, low);
+}
+function careerOpponents(gi, you) {
+  var g = GRADES[gi], out = [], used = {};
+  used[surname(you.name)] = 1;
+  if (g.real) return seniorField();
+  if (g.roster && ROSTERS[g.key]) {
+    shuffle(ROSTERS[g.key]).forEach(function (p) {
+      var sn = surname(p.name);
+      if (out.length < 7 && !used[sn] && p.name !== you.name) { used[sn] = 1; out.push(p); }
+    });
+  }
+  while (out.length < 7) out.push(makeFictional(g, used));
+  return out;
+}
+/* The Senior Cup: a straight 32-player knockout, separate from the league */
+function newCareerCup(you) {
+  var brady = PLAYERS.filter(function (p) { return p.name === STAR; })[0];
+  var others = shuffle(PLAYERS.filter(function (p) { return p.name !== STAR && p.id !== you.id; })).slice(0, 30);
+  var ents = [{ id: 0, name: you.name, short: surname(you.name), rating: ovrOf(you), members: [you], you: true }];
+  [brady].concat(others).forEach(function (p, i) { ents.push({ id: i + 1, name: p.name, short: surname(p.name), rating: p.ovr, members: [p], you: false }); });
+  var ids = shuffle(ents.map(function (e) { return e.id; })), first = [], i;
+  for (i = 0; i < 32; i += 2) first.push({ a: ids[i], b: ids[i + 1] });
+  return { type: "singles", n: 32, ents: ents, stats: ents.map(function () { return { w: 0, l: 0, pf: 0, pa: 0 }; }), rounds: [], ri: 0, results: [], rec: { w: 0, l: 0 },
+    stage: "champ", ko: [first], champion: null, userIn: true, cup: true, krounds: 5, top: 32, tb: [], career: true, grade: 3, trained: false, lastTrain: null };
+}
+function makeCareerPlayer(name, county, alloc) {
+  var p = { id: -1, name: name, county: county || "", cat: "Your player", era: GRADES[0].name, rare: false };
+  ATTRS.forEach(function (k) { p[k] = START_BASE + ((alloc && alloc[k]) || 0); });
+  p.ovr = ovrOf(p);
+  return p;
+}
+function randomCareerPlayer() {
+  var alloc = { L: 0, R: 0, P: 0, S: 0 }, left = START_POINTS;
+  while (left > 0) { alloc[pick(ATTRS)]++; left--; }
+  return makeCareerPlayer(fakeName({}), pick(COUNTIES), alloc);
+}
+function trainBase(cur) { return Math.max(0.6, (97 - cur) / 16); }
+function train(you, attr, r) {
+  var base = trainBase(you[attr]), f = Math.floor(base);
+  var gain = f + ((r === undefined ? Math.random() : r) < base - f ? 1 : 0);
+  gain = Math.min(gain, 99 - you[attr]);
+  you[attr] += gain; you.ovr = ovrOf(you);
+  return gain;
+}
+/* Shot practice trains two skills at once, a little less than a full single-skill session each */
+var DRILLS = [
+  { key: "kill", name: "Kill shot practice", a: ["P", "S"] },
+  { key: "roof", name: "Roof shot practice", a: ["S", "R"] },
+  { key: "pass", name: "Pass shot practice", a: ["L", "R"] },
+  { key: "spin", name: "Spin shot practice", a: ["S", "L"] }
+];
+var DRILL_SHARE = 0.55;
+function drillBase(cur) { return DRILL_SHARE * trainBase(cur); }
+function trainDrill(you, key, r) {
+  var d = DRILLS.filter(function (x) { return x.key === key; })[0], gains = {};
+  d.a.forEach(function (k, i) {
+    var base = drillBase(you[k]), f = Math.floor(base), rr = r && r[i] !== undefined ? r[i] : Math.random();
+    var gain = Math.min(f + (rr < base - f ? 1 : 0), 99 - you[k]);
+    you[k] += gain; gains[k] = gain;
+  });
+  you.ovr = ovrOf(you);
+  return gains;
+}
+function newCareerPhase(you, gi) {
+  var opps = careerOpponents(gi, you);
+  var ents = [{ id: 0, name: you.name, short: surname(you.name), rating: ovrOf(you), members: [you], you: true }];
+  opps.forEach(function (p, i) { ents.push({ id: i + 1, name: p.name, short: surname(p.name), rating: p.ovr, members: [p], you: false }); });
+  var ph = buildPhase("singles", ents, ents.length);
+  ph.career = true; ph.grade = gi; ph.trained = false; ph.lastTrain = null;
+  if (GRADES[gi].real) { ph.noChamp = true; ph.top = 1; }
+  return ph;
+}
+function careerFinish(ph, cup, stay) {
+  var rank = tableOrder(ph).map(function (r) { return r.ent.id; }).indexOf(0) + 1;
+  if (ph.noChamp) return { rank: rank, champ: rank === 1, cup: !!(cup && cup.champion === 0), promoted: false };
+  var champ = ph.champion === 0;
+  var earned = ph.grade < GRADES.length - 1 && (rank <= 2 || champ);
+  var promoted = earned && (stay === undefined || stay >= GRADES[ph.grade].minSeasons);
+  return { rank: rank, champ: champ, promoted: promoted, earned: earned };
+}
+
+/* ---------- Daily draw: the same player and opponent for everyone each day (Irish time) ---------- */
+var DAILY_EPOCH = Date.UTC(2026, 9, 20) / 86400000;
+function dayIndex(ms) {
+  try {
+    var t = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Dublin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms)).split("-");
+    return Math.floor(Date.UTC(+t[0], +t[1] - 1, +t[2]) / 86400000);
+  } catch (e) { return Math.floor(ms / 86400000); }
+}
+function dailyDraw(day) {
+  return withSeed(day * 6151 + 7, function () {
+    var you = drawPlayer([]);
+    var pool = PLAYERS.filter(function (p) { return p.id !== you.id && p.ovr <= you.ovr + DAILY_UP && p.ovr >= you.ovr - DAILY_DOWN; });
+    if (!pool.length) pool = PLAYERS.filter(function (p) { return p.id !== you.id; }).sort(function (a, b) { return Math.abs(a.ovr - you.ovr) - Math.abs(b.ovr - you.ovr); }).slice(0, 3);
+    return { you: you, opp: pool[Math.floor(rnd() * pool.length)] };
+  });
+}
+var DAILY_UP = 3, DAILY_DOWN = 14;
+
+/* ---------- County Championship: all 32 counties in one knockout. Each tie is three matches. ---------- */
+var COUNTY_CACHE = null;
+var FILL_BASE = 76, FILL_DROP = 2;
+function gaussFrom(r) { var u = r() || 0.5, v = r() || 0.5; return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function countyFiller(c, r, used, t) {
+  t = clamp(t, 52, 80);
+  var name = "", k;
+  for (k = 0; k < 80; k++) {
+    var first = (r() < 0.5 ? NAMES_M : NAMES_F)[Math.floor(r() * 30)], last = SURNAMES[Math.floor(r() * SURNAMES.length)];
+    name = first + " " + last;
+    if (!REAL_NAMES[name] && !used[last]) { used[last] = 1; break; }
+  }
+  var p = { id: -1, name: name, county: c, cat: "Fictional", era: "County", rare: false };
+  ATTRS.forEach(function (a) { p[a] = clamp(Math.round(t + (r() - 0.5) * 12), 35, 95); });
+  p.ovr = ovrOf(p);
+  return p;
+}
+/* Real players are grouped by county (top four). Gaps are filled with made-up players, the same ones every time. */
+function countyTeams() {
+  if (COUNTY_CACHE) return COUNTY_CACHE;
+  var pool = [], seenName = {}, out = {};
+  PLAYERS.concat(ROSTERS.i, ROSTERS.j, ROSTERS.jb).forEach(function (p) { if (!seenName[p.name]) { seenName[p.name] = 1; pool.push(p); } });
+  COUNTIES.forEach(function (c) {
+    var real = pool.filter(function (p) { return p.county === c; }).sort(function (a, b) { return b.ovr - a.ovr; }).slice(0, 4);
+    var r = mulberry32(hashStr("county:" + c)), used = {}, players = real.slice(), k = 0;
+    real.forEach(function (p) { used[surname(p.name)] = 1; });
+    var base = real.length ? real.reduce(function (sum, p) { return sum + p.ovr; }, 0) / real.length - FILL_DROP : FILL_BASE + 4 * gaussFrom(r);
+    while (players.length < 4) { players.push(countyFiller(c, r, used, base - 1.5 * k)); k++; }
+    players.sort(function (a, b) { return b.ovr - a.ovr; });
+    out[c] = { county: c, players: players, real: real.length };
+  });
+  COUNTY_CACHE = out;
+  return out;
+}
+/* County ties are squeezed towards the middle so a small county always has a chance (display ratings stay true) */
+var COUNTY_K = 0.25;
+function cmpRating(x) { return 72 + COUNTY_K * (x - 72); }
+function teamStrength(team) { var p = team.players; return (p[0].ovr + p[1].ovr + teamRating(p[2], p[3])) / 3; }
+/* A tie: Singles 1 (the two best players), Singles 2, then Doubles (the other two). Most wins takes the tie. */
+function rubberSpecs(A, B) {
+  var a = A.players, b = B.players;
+  return [
+    { label: "Singles 1", ra: a[0].ovr, rb: b[0].ovr, na: surname(a[0].name), nb: surname(b[0].name) },
+    { label: "Singles 2", ra: a[1].ovr, rb: b[1].ovr, na: surname(a[1].name), nb: surname(b[1].name) },
+    { label: "Doubles", ra: teamRating(a[2], a[3]), rb: teamRating(b[2], b[3]), na: surname(a[2].name) + " / " + surname(a[3].name), nb: surname(b[2].name) + " / " + surname(b[3].name) }
+  ];
+}
+function newCountyRun(county) {
+  var T = countyTeams();
+  var ents = [{ id: 0, name: county, short: county, rating: Math.round(teamStrength(T[county])), you: true }];
+  COUNTIES.filter(function (c) { return c !== county; }).forEach(function (c, i) {
+    ents.push({ id: i + 1, name: c, short: c, rating: Math.round(teamStrength(T[c])), you: false });
+  });
+  var ids = shuffle(ents.map(function (e) { return e.id; })), first = [], i;
+  for (i = 0; i < 32; i += 2) first.push({ a: ids[i], b: ids[i + 1], rub: [], wa: 0, wb: 0 });
+  return { type: "county", cty: true, cup: true, n: 32, ents: ents, results: [], rec: { w: 0, l: 0 }, stage: "champ", ko: [first], champion: null, userIn: true, krounds: 5 };
+}
+function userTie(ph) {
+  var ties = ph.ko[ph.ko.length - 1], i;
+  for (i = 0; i < ties.length; i++) if (ties[i].a === 0 || ties[i].b === 0) return ties[i];
+  return null;
+}
+function addMatch(t, label, m) {
+  t.rub.push({ label: label, winner: m.winner, pa: m.pf, pb: m.pa });
+  if (m.winner === 0) t.wa++; else t.wb++;
+  t.pa = (t.pa || 0) + m.pf; t.pb = (t.pb || 0) + m.pa;
+}
+/* Three matches are always played. Most wins takes the tie; total points settle it if wins were level. */
+function finalizeTie(t) { t.res = { wa: t.wa, wb: t.wb }; t.win = t.wa !== t.wb ? (t.wa > t.wb ? t.a : t.b) : ((t.pa || 0) >= (t.pb || 0) ? t.a : t.b); }
+function simTie(ph, t) {
+  var T = countyTeams(), specs = rubberSpecs(T[ph.ents[t.a].name], T[ph.ents[t.b].name]);
+  while (t.rub.length < 3) {
+    var s = specs[t.rub.length], m = playMatch(cmpRating(s.ra), cmpRating(s.rb));
+    addMatch(t, s.label, m);
+  }
+  finalizeTie(t);
+}
+/* Plays out the other ties of the round, then sets up the next round (or crowns the champion) */
+function advanceCounty(ph) {
+  var ties = ph.ko[ph.ko.length - 1], winners = [], i;
+  ties.forEach(function (t) { if (t.win === undefined) simTie(ph, t); winners.push(t.win); });
+  if (winners.length === 1) { ph.champion = winners[0]; ph.stage = "done"; return; }
+  var next = [];
+  for (i = 0; i < winners.length; i += 2) next.push({ a: winners[i], b: winners[i + 1], rub: [], wa: 0, wb: 0 });
+  ph.ko.push(next);
+  if (winners.indexOf(0) < 0) { ph.userIn = false; while (ph.stage === "champ") advanceCounty(ph); }
+}
+function countyRoundName(ph, round) { var n = koName(ph, round); return n.charAt(0).toUpperCase() + n.slice(1); }
+/* Plays the next rubber of the user's tie. Returns it from the user's point of view. */
+function playCountyRubber(ph) {
+  var round = ph.ko.length - 1, t = userTie(ph), T = countyTeams(), youIsA = t.a === 0;
+  var specs = rubberSpecs(T[ph.ents[t.a].name], T[ph.ents[t.b].name]), s = specs[t.rub.length];
+  var m = playMatch(cmpRating(s.ra), cmpRating(s.rb)), won = (m.winner === 0) === youIsA, oppEnt = ph.ents[youIsA ? t.b : t.a];
+  addMatch(t, s.label, m);
+  var games = m.games.map(function (g) {
+    var sq = g.seq ? (youIsA ? g.seq : g.seq.map(function (x) { return 1 - x; })) : null;
+    return youIsA ? { you: g.a, opp: g.b, seq: sq } : { you: g.b, opp: g.a, seq: sq };
+  });
+  var r = {
+    label: countyRoundName(ph, round) + " \u00b7 " + s.label,
+    you: { short: youIsA ? s.na : s.nb, rating: Math.round(youIsA ? s.ra : s.rb) },
+    opp: { short: youIsA ? s.nb : s.na, rating: Math.round(youIsA ? s.rb : s.ra) },
+    games: games, won: won, tieDone: false
+  };
+  if (t.rub.length === 3) {
+    var label = countyRoundName(ph, round);
+    finalizeTie(t);
+    r.tieDone = true; r.tieWon = t.win === 0;
+    r.tieMsg = (r.tieWon ? "You won the tie " : "You lost the tie ") + (youIsA ? t.wa + "\u2013" + t.wb : t.wb + "\u2013" + t.wa) + " on matches, " + (youIsA ? t.pa + "\u2013" + t.pb : t.pb + "\u2013" + t.pa) + " on points, against " + oppEnt.name + ".";
+    ph.results.push({ won: r.tieWon, label: label, opp: oppEnt });
+    if (r.tieWon) ph.rec.w++; else ph.rec.l++;
+    advanceCounty(ph);
+  }
+  return r;
+}
+
+if (typeof module !== "undefined") {
+  module.exports = { PLAYERS: PLAYERS, playMatch: playMatch, playGame: playGame, newPhase: newPhase, simLeague: simLeague, playChampStep: playChampStep, playLeagueRound: playLeagueRound, autoSeason: autoSeason, teamRating: teamRating, handCover: handCover, drawPlayer: drawPlayer, tableOrder: tableOrder, userFixture: userFixture, SIZES: SIZES, seasonTarget: seasonTarget, phaseTotal: phaseTotal, koName: koName, weekIndex: weekIndex, weekLabel: weekLabel, weeklyDraw: weeklyDraw, weeklyPhase: weeklyPhase, unbeatenRun: unbeatenRun, GRADES: GRADES, ATTRS: ATTRS, newCareerPhase: newCareerPhase, careerFinish: careerFinish, makeCareerPlayer: makeCareerPlayer, randomCareerPlayer: randomCareerPlayer, train: train, trainBase: trainBase, DRILLS: DRILLS, trainDrill: trainDrill, drillBase: drillBase, ovrOf: ovrOf, REAL_NAMES: REAL_NAMES, START_POINTS: START_POINTS, opponentOf: opponentOf, mulberry32: mulberry32, newCareerCup: newCareerCup, INTERMEDIATE_PLAYERS: INTERMEDIATE_PLAYERS, seniorField: seniorField, careerOpponents: careerOpponents, dayIndex: dayIndex, dailyDraw: dailyDraw, DAILY_EPOCH: DAILY_EPOCH, countyTeams: countyTeams, teamStrength: teamStrength, rubberSpecs: rubberSpecs, newCountyRun: newCountyRun, playCountyRubber: playCountyRubber, userTie: userTie, COUNTIES: COUNTIES };
+}
+
+</script>
+<script>
+(function () {
+  var CFG = window.GAME_CONFIG || {};
+  var API = CFG.API_URL || "";
+  var app = document.getElementById("app");
+  var reduce = false;
+  try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+
+  /* ---------- storage that never throws ---------- */
+  var mem = {};
+  var store = {
+    get: function (k) {
+      try { var v = localStorage.getItem(k); if (v !== null) return JSON.parse(v); } catch (e) {}
+      return mem[k] === undefined ? null : mem[k];
+    },
+    set: function (k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del: function (k) { delete mem[k]; try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  var KEY = { profile: "h180.profile", week: "h180.week", run: "h180.run", career: "h180.career", scores: "h180.scores", size: "h180.size", county: "h180.county", daily: "h180.daily" };
+
+  var G = {
+    mode: null, screen: "home", sizeKey: store.get(KEY.size) || "short",
+    you: null, partner: null, drawn: false, drawing: false, ph: null, sPh: null, dPh: null,
+    last: null, busy: false, copied: "",
+    week: weekIndex(Date.now()), profile: store.get(KEY.profile), profileMsg: null, after: null,
+    online: null, submit: null,
+    tabSort: "wins", tableWeek: 0, board: null, boardState: "idle",
+    cph: store.get(KEY.county), cphView: null, daily: store.get(KEY.daily), dailyView: null, day: dayIndex(Date.now()), pickCounty: "", career: store.get(KEY.career), create: { name: "", pts: { L: 0, R: 0, P: 0, S: 0 } }, randomPick: null, confirmNew: false, careerMsg: ""
+  };
+  if (!SIZES[G.sizeKey]) G.sizeKey = "short";
+
+  /* ---------- small helpers ---------- */
+  function size() { return SIZES[G.sizeKey]; }
+  function target() { return seasonTarget(size()); }
+  function ordinal(n) { var v = n % 100; if (v >= 11 && v <= 13) return n + "th"; return n + (n % 10 === 1 ? "st" : n % 10 === 2 ? "nd" : n % 10 === 3 ? "rd" : "th"); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function dash(a, b) { return a + "\u2013" + b; }
+  function cap1(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function banner(t) { return '<div class="banner">' + t + "</div>"; }
+  function rec() {
+    var w = 0, l = 0;
+    [G.sPh, G.dPh].forEach(function (p) { if (p) { w += p.rec.w; l += p.rec.l; } });
+    return { w: w, l: l };
+  }
+  function stayOf(c, ph) { var g = ph ? ph.grade : c.grade; return c.log.filter(function (e) { return e.grade === g; }).length + 1; }
+  function seasonRec(c) { var w = 0, l = 0; [c.ph, c.cup].forEach(function (p) { if (p) { w += p.rec.w; l += p.rec.l; } }); return { w: w, l: l }; }
+  function cloneJ(o) { return o ? JSON.parse(JSON.stringify(o)) : o; }
+  function curCph() { return G.busy && G.cphView ? G.cphView : G.cph; }
+  function curDaily() { return G.busy && G.dailyView ? G.dailyView : G.daily; }
+  function liveStreak(d, day) { return d && (d.lastWinDay === day || d.lastWinDay === day - 1) ? d.streak : 0; }
+  function weekRec() { var w = store.get(KEY.week); return w && w.week === G.week ? w : null; }
+  function freshWeek() { G.week = weekIndex(Date.now()); }
+
+  /* ---------- online leaderboard (Google Sheet script). Without an address, the game stays on this device. ---------- */
+  function api(params) {
+    return new Promise(function (resolve, reject) {
+      if (!API) { reject(new Error("offline")); return; }
+      var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+      var done = false, ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      var timer = setTimeout(function () { if (!done) { done = true; if (ctl) ctl.abort(); reject(new Error("timeout")); } }, 12000);
+      fetch(API + (API.indexOf("?") >= 0 ? "&" : "?") + qs, ctl ? { signal: ctl.signal } : {})
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (!done) { done = true; clearTimeout(timer); resolve(j); } })
+        .catch(function (e) { if (!done) { done = true; clearTimeout(timer); reject(e); } });
+    });
+  }
+  if (API) {
+    api({ action: "ping" }).then(function (j) { G.online = !!(j && j.ok); if (G.screen === "home" || G.screen === "weeklyHome") render(); })
+      .catch(function () { G.online = false; if (G.screen === "home" || G.screen === "weeklyHome") render(); });
+  }
+
+  var CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  function newCode() {
+    var arr = new Uint32Array(8), s = "", i;
+    try { crypto.getRandomValues(arr); } catch (e) { for (i = 0; i < 8; i++) arr[i] = Math.floor(Math.random() * 4294967296); }
+    for (i = 0; i < 8; i++) s += CODE_CHARS.charAt(arr[i] % CODE_CHARS.length);
+    return s;
+  }
+  function fmtCode(c) { return c.slice(0, 4) + "-" + c.slice(4); }
+  function normCode(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  var NAME_RE = /^[\p{L}][\p{L} '\-]{1,17}$/u;
+  var BLOCKED = ["fuck", "shit", "cunt", "bastard", "dick", "piss", "arse", "twat", "wank", "nazi", "rape"];
+  function nickError(s) {
+    if (!/^[A-Za-z0-9 _.\-]{3,16}$/.test(s)) return "Use 3 to 16 letters, numbers, spaces, dots, dashes or underscores.";
+    var l = s.toLowerCase().replace(/[^a-z]/g, "");
+    for (var i = 0; i < BLOCKED.length; i++) if (l.indexOf(BLOCKED[i]) >= 0) return "Please pick a different nickname.";
+    return "";
+  }
+
+  /* ---------- cards and shared panels ---------- */
+  function bar(label, v) {
+    var pct = Math.max(4, Math.min(100, Math.round((v - 30) / 70 * 100)));
+    return '<div class="bar"><span>' + label + '</span><span class="track"><span class="fill" style="width:' + pct + '%"></span></span><span class="v">' + v + "</span></div>";
+  }
+  function cardHTML(p, opts) {
+    opts = opts || {};
+    var cls = "card" + (p.rare ? " rare" : "") + (opts.mini ? " mini" : "") + (opts.reveal ? " reveal" : "");
+    return '<div class="' + cls + '">' +
+      '<div class="c-top"><span>' + esc(p.era) + (p.county ? " \u00b7 " + esc(p.county) : "") + "</span>" + (p.rare ? '<span class="rare-flag">Rare</span>' : "<span>" + esc(p.cat) + "</span>") + "</div>" +
+      '<div class="c-main"><div class="c-name">' + esc(p.name) + '</div><div class="c-ovr"><b>' + p.ovr + "</b><span>OVERALL</span></div></div>" +
+      '<div class="bars">' + bar("Left hand", p.L) + bar("Right hand", p.R) + bar("Power", p.P) + bar("Skill", p.S) + "</div></div>";
+  }
+  function brandText() {
+    if (G.mode === "weekly") return "WEEKLY CHALLENGE";
+    if (G.mode === "career") return "CAREER";
+    if (G.mode === "county") return "COUNTY CHAMPIONSHIP";
+    if (G.mode === "daily") return "DAILY DRAW";
+    if (G.mode === "classic") return "CLASSIC \u00b7 " + target() + "\u20130";
+    return "THE HANDBALL ALLEY";
+  }
+  function chip() {
+    if (G.mode === "county") { var cp = curCph(); return "TIES <b>" + (cp ? dash(cp.rec.w, cp.rec.l) : "0\u20130") + "</b>"; }
+    if (G.mode === "daily") return "";
+    if (G.mode === "career") {
+      var c = G.career, ph = c && c.ph, sr = c ? seasonRec(c) : null;
+      return "SEASON <b>" + (c ? c.season : 1) + "</b>" + (ph ? " \u00b7 <b>" + dash(sr.w, sr.l) + "</b>" : "");
+    }
+    var r = rec();
+    return (G.mode === "weekly" ? "WEEK " : "SEASON ") + "<b>" + dash(r.w, r.l) + "</b>";
+  }
+  function header() {
+    var right, inGame = { intro: 1, draw1: 1, draw2: 1, phase: 1, final: 1, careerHome: 1, career: 1, countyRun: 1 };
+    if (G.screen === "home") right = '<button class="linkbtn" data-act="profile">' + (G.profile ? esc(G.profile.nick) : "Set nickname") + "</button>";
+    else right = inGame[G.screen] ? '<div class="rec">' + chip() + "</div>" : "<div></div>";
+    return '<div class="top"><div class="brand">' + brandText() + "</div>" + right + "</div>" +
+      (G.screen !== "home" ? '<div><button class="linkbtn" data-act="home">\u2190 Menu</button></div>' : "");
+  }
+
+  function matchPanel(r, ph) {
+    if (!r) return "";
+    var you = r.you || ph.ents[0];
+    var chips = r.games.map(function (g, i) {
+      var cls = r.shown ? (g.you > g.opp ? "won" : "lost") : "pend", sc = r.shown ? g.you + "\u2013" + g.opp : "\u2013";
+      return '<div class="gchip ' + cls + '" data-i="' + i + '"><small>' + (i === 2 ? "Tiebreak" : "Game " + (i + 1)) + '</small><span class="sc">' + sc + "</span></div>";
+    }).join("");
+    return '<div class="panel match" id="match"><h3>' + esc(r.label) + "</h3>" +
+      '<div class="names"><div class="side"><div class="nm">' + esc(you.short) + '</div><div class="rt">Rating ' + you.rating.toFixed(0) + '</div></div><div class="vs">VS</div>' +
+      '<div class="side r"><div class="nm">' + esc(r.opp.short) + '</div><div class="rt">Rating ' + r.opp.rating.toFixed(0) + "</div></div></div>" +
+      '<div class="games">' + chips + "</div>" +
+      (r.shown ? "" : '<div class="small muted" id="skiphint">Playing live. Tap to skip.</div>') + '<div class="verdict ' + (r.shown ? (r.won ? "win" : "loss") : "") + '" id="verdict"' + (r.shown ? ">" + (r.won ? "You win" : "You lose") : " hidden>") + "</div>" +
+      (r.tieMsg ? '<p class="tiemsg" id="tiemsg"' + (r.shown ? "" : " hidden") + "><b>" + esc(r.tieMsg) + "</b></p>" : "") + "</div>";
+  }
+  function nextMatchPanel(ph, dis, canSim, simLabel) {
+    var fx = userFixture(ph), opp = opponentOf(ph, fx);
+    return '<div class="panel match"><h3>Next match</h3><div class="names"><div class="side"><div class="nm">' + esc(ph.ents[0].short) + '</div><div class="rt">Rating ' + ph.ents[0].rating.toFixed(0) + '</div></div><div class="vs">VS</div><div class="side r"><div class="nm">' + esc(opp.short) + '</div><div class="rt">Rating ' + opp.rating.toFixed(0) + "</div></div></div>" +
+      '<div class="row"><button class="btn" data-act="play"' + dis + ">Play round " + (ph.ri + 1) + "</button>" +
+      (canSim ? '<button class="btn ghost" data-act="simLeague"' + dis + ">" + simLabel + "</button>" : "") + "</div></div>";
+  }
+  function formStrip(ph, label) {
+    var total = ph.cup ? ph.krounds : ph.noChamp ? ph.n - 1 : phaseTotal(ph.n), pips = "", i;
+    for (i = 0; i < total; i++) {
+      var r = ph.results[i];
+      if (r) pips += '<span class="pip ' + (r.won ? "w" : "l") + '">' + (r.won ? "W" : "L") + "</span>";
+      else pips += '<span class="pip todo">\u00b7</span>';
+    }
+    return '<div class="panel"><div class="stat"><h3>' + label + "</h3><b>" + dash(ph.rec.w, ph.rec.l) + '</b></div><div class="form" aria-label="Results this phase">' + pips + "</div></div>";
+  }
+  function tablePanel(ph) {
+    var rows = tableOrder(ph), html = "";
+    rows.forEach(function (r, i) {
+      var pd = r.st.pf - r.st.pa;
+      html += '<tr class="' + (r.ent.you ? "you" : "") + (i === ph.top ? " cut" : "") + '"><td>' + (i + 1) + "</td><td>" + esc(ph.type === "singles" ? r.ent.name : r.ent.short) + "</td><td>" + r.st.w + "</td><td>" + r.st.l + "</td><td>" + (pd > 0 ? "+" : "") + pd + "</td></tr>";
+    });
+    return '<div class="panel"><h3>League table</h3><div class="table-wrap"><table class="table"><thead><tr><th>#</th><th>Name</th><th>W</th><th>L</th><th>+/\u2212</th></tr></thead><tbody>' + html + "</tbody></table></div>" +
+      '<p class="small muted">' + (ph.noChamp ? "Finish top for the league title. The Senior Cup is a separate knockout." : "Top " + ph.top + " go to the championship.") + "</p></div>";
+  }
+  function tieHTML(ph, t, label) {
+    var a = ph.ents[t.a], b = ph.ents[t.b], mine = t.a === 0 || t.b === 0;
+    var sc = t.res ? t.res.wa + "\u2013" + t.res.wb : "";
+    function nm(e, id) { var w = t.win === id; return (w ? "<b>" : "") + esc(e.short) + (w ? "</b>" : ""); }
+    return '<div class="tie' + (mine ? " mine" : "") + '"><div class="who"><div class="small muted">' + label + "</div>" + nm(a, t.a) + " v " + nm(b, t.b) + '</div><div class="sc">' + sc + "</div></div>";
+  }
+  function champPanel(ph) {
+    if (!ph.ko) return "";
+    var h = '<div class="panel"><h3>Championship</h3><div class="bracket">';
+    ph.ko.forEach(function (round, ri) {
+      var nm = koName(ph, ri);
+      round.forEach(function (t, ti) { h += tieHTML(ph, t, cap1(nm) + (round.length > 1 ? " " + (ti + 1) : "")); });
+    });
+    h += "</div>";
+    if (ph.stage === "done") h += "<p><b>Champion: " + esc(ph.ents[ph.champion].name) + "</b></p>";
+    return h + "</div>";
+  }
+  function outcome(ph) {
+    var rank = tableOrder(ph).map(function (r) { return r.ent.id; }).indexOf(0) + 1;
+    var champ;
+    if (ph.stage !== "done") champ = "";
+    else if (!ph.userIn) champ = "Missed the top " + ph.top;
+    else if (ph.champion === 0) champ = "Champion";
+    else champ = "Lost the " + ph.results[ph.results.length - 1].label.replace("Championship ", "");
+    return { rank: rank, champ: champ };
+  }
+
+  /* ---------- home ---------- */
+  var LOGO = '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="11" fill="#121923" stroke="#ffb23e" stroke-width="2.5"/><path d="M11 36V12h26v24" fill="none" stroke="#eef3f8" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 36h26" stroke="#eef3f8" stroke-width="2.5"/><circle cx="24" cy="26" r="4.2" fill="#ffb23e"/></svg>';
+  function rowCard(act, icon, title, sub, trail) {
+    return '<button class="rowcard" data-act="' + act + '"><span class="ic">' + icon + '</span><span class="tx"><b>' + title + "</b><span>" + sub + "</span></span>" + trail + "</button>";
+  }
+  function homeScreen() {
+    var wr = weekRec(), run = store.get(KEY.run), inProg = run && run.week === G.week && !wr, c = G.career;
+    var dly = G.daily, dToday = dly && dly.today && dly.today.day === G.day, st = liveStreak(dly, G.day);
+    var dStatus = (st ? "\ud83d\udd25 " + st + " day streak. " : "") + (dToday ? (dly.today.won ? "Won today. Back tomorrow." : "Lost today. Back tomorrow.") : "New draw every day. Win to build a streak.");
+    var cp = G.cph, cStatus = cp && cp.stage === "champ" ? cp.ents[0].name + " \u00b7 " + countyRoundName(cp, cp.ko.length - 1) : "All 32 counties in one knockout draw.";
+    var wkStatus = wr ? "You went " + dash(wr.w, wr.l) + " this week" : inProg ? "Run in progress. Pick it up again." : "Same draw for everyone. Resets Monday.";
+    var carStatus = c ? "Season " + c.season + " \u00b7 " + GRADES[c.grade].name + " \u00b7 overall " + c.you.ovr : "Start in Junior B and climb to Senior.";
+    var initial = G.profile && G.profile.nick ? G.profile.nick.charAt(0).toUpperCase() : "?";
+    var h = '<div class="top home-top"><div class="logo" role="img" aria-label="The Handball Alley">' + LOGO + '</div><button class="avatar" data-act="profile" aria-label="Your nickname">' + esc(initial) + "</button></div>" +
+      '<div class="hero"><div class="kick">THE HANDBALL</div><h1 class="word">ALLEY</h1><p class="tag">Draw a player. Win everything.</p></div>' +
+      '<button class="btn big" data-act="openClassic">Play The Handball Alley <span aria-hidden="true">\u2192</span></button>' +
+      '<button class="btn ghost" data-act="toggleHow" aria-expanded="' + !!G.showHow + '">How it works</button>';
+    if (G.showHow) {
+      h += '<div class="panel"><ul class="rules">' +
+        '<li><span class="tag">1</span><span>Draw a player at random. Play a league, then the knockout championship.</span></li>' +
+        '<li><span class="tag">2</span><span>Draw a doubles partner and do it all again as a pair.</span></li>' +
+        '<li><span class="tag">3</span><span>A match is two games to 15, with a tiebreak to 11. Only the server scores.</span></li>' +
+        '<li><span class="tag">4</span><span>Win every match for a perfect season. Try the weekly challenge or build a player in Career.</span></li></ul></div>';
+    }
+    if (G.homeMsg) h += '<div class="banner good">' + esc(G.homeMsg) + "</div>";
+    h += '<div class="sec">Today</div>' +
+      rowCard("openDaily", "\ud83d\udd25", "Daily draw", esc(dStatus), dToday ? '<span class="arrow">\u203a</span>' : '<span class="pill">Play</span>') +
+      '<div class="sec">Game modes</div>' +
+      rowCard("openWeekly", "\ud83c\udfc6", "Weekly challenge", esc(wkStatus), wr ? '<span class="arrow">\u203a</span>' : '<span class="pill">' + (inProg ? "Resume" : "Play") + "</span>") +
+      rowCard("openCounty", "\ud83d\uddfa\ufe0f", "County Championship", esc(cStatus), cp && cp.stage === "champ" ? '<span class="pill">Resume</span>' : '<span class="arrow">\u203a</span>') +
+      rowCard("openCareer", "\ud83d\udcc8", "Career", esc(carStatus), c ? '<span class="pill">Resume</span>' : '<span class="arrow">\u203a</span>') +
+      '<div class="sec">Play with mates</div>' +
+      rowCard("openTables", "\ud83d\udcca", "Weekly tables", "Most wins and longest unbeaten run.", '<span class="arrow">\u203a</span>') +
+      rowCard("shareGame", "\ud83e\udd1d", "Challenge a mate", "Send the game on WhatsApp or by message.", '<span class="arrow">\u203a</span>') +
+      (API && G.online === false ? banner("Can't reach the online leaderboard right now. Weekly scores will be saved on this device.") : "") +
+      '<p class="small muted foot">Unofficial fan game. Players are real names from the 2026 GAA Handball 4-Wall rankings and entry list, with estimated ratings that are not official. Some county players are made up.</p>';
+    return h;
+  }
+
+  /* ---------- profile ---------- */
+  function profileScreen() {
+    var p = G.profile, m = G.profileMsg, h = header() + "<h2>Your nickname</h2>";
+    if (!API) h += banner("The online leaderboard isn't connected, so your nickname stays on this device only.");
+    h += '<div class="panel"><div class="field"><label for="nick-input">Nickname</label><input id="nick-input" type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" value="' + esc(p ? p.nick : "") + '"></div>' +
+      (m && m.where === "nick" ? '<p class="' + (m.ok ? "ok" : "err") + '">' + esc(m.text) + "</p>" : "") +
+      '<button class="btn" data-act="saveNick">Save nickname</button>' +
+      '<p class="small muted">Nicknames only. Please don\'t use your real name.</p></div>';
+    if (p && API) {
+      h += '<div class="panel"><h3>Your recovery code</h3><div class="code">' + fmtCode(p.code) + "</div>" +
+        '<p class="small muted">Write this down. On a new phone, or if your browser forgets you, enter it to get your nickname and scores back.</p>' +
+        '<button class="btn ghost" data-act="copyCode">' + (G.copied === "code" ? "Copied" : "Copy code") + "</button></div>";
+    }
+    if (API) {
+      h += '<div class="panel"><h3>Already have a code?</h3><div class="field"><label for="code-input">Recovery code</label><input id="code-input" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345"></div>' +
+        (m && m.where === "code" ? '<p class="' + (m.ok ? "ok" : "err") + '">' + esc(m.text) + "</p>" : "") +
+        '<button class="btn ghost" data-act="recover">Restore my nickname</button></div>';
+    }
+    return h;
+  }
+
+  /* ---------- classic ---------- */
+  function classicSetup() {
+    var z = size(), T = target();
+    var btns = ["short", "medium", "full"].map(function (k) {
+      var q = SIZES[k];
+      return '<button class="size-btn' + (k === G.sizeKey ? " on" : "") + '" data-act="size" data-size="' + k + '" aria-pressed="' + (k === G.sizeKey) + '"><b>' + q.name + "</b><span>" + q.s + " players</span></button>";
+    }).join("");
+    return header() +
+      '<div class="panel"><h1>' + T + "\u20130</h1>" +
+      '<p class="lead">Win every match in one season of 40x20 handball.</p>' +
+      '<div><h3>League size</h3></div><div class="sizes">' + btns + "</div>" +
+      '<p class="small muted">Singles: ' + z.s + " players. Doubles: " + z.d + " pairs" + "" + ". " + T + " matches in total if you reach every final.</p>" +
+      '<ul class="rules">' +
+      '<li><span class="tag">1</span><span>Draw a singles player at random. Play the league, then the knockout championship.</span></li>' +
+      '<li><span class="tag">2</span><span>Draw a doubles partner at random. Do it all again as a pair.</span></li>' +
+      '<li><span class="tag">3</span><span>A match is two games to 15, with a tiebreak to 11. Only the server scores.</span></li>' +
+      '<li><span class="tag">' + T + "</span><span>Win all of them for a perfect " + T + "\u20130 season.</span></li></ul>" +
+      '<button class="btn" data-act="goDraw1">Draw your player</button></div>';
+  }
+  function blankCard(shuffling) {
+    return '<div class="card blank' + (shuffling ? " shuffling" : "") + '" id="shuffle"><div class="q">?</div><div>' + (shuffling ? "Drawing\u2026" : "Tap draw to pick at random") + "</div></div>";
+  }
+  function draw1Screen() {
+    var weekly = G.mode === "weekly";
+    var h = header() + "<h2>" + (weekly ? "This week's singles player" : "Your singles player") + "</h2>";
+    if (!G.drawn) {
+      h += blankCard(G.drawing) + '<button class="btn" data-act="doDraw1"' + (G.drawing ? " disabled" : "") + ">" + (G.drawing ? "Drawing\u2026" : "Draw player") + "</button>";
+    } else {
+      h += cardHTML(G.you, { reveal: true });
+      h += '<p class="small muted">' + (weekly ? "Everyone gets this player this week." : G.you.rare ? "A rare card. The league will still be tough." : "Your rating decides how hard each match is.") + "</p>";
+      h += '<button class="btn" data-act="startSingles">Start the singles league</button>';
+    }
+    return h;
+  }
+  function draw2Screen() {
+    var weekly = G.mode === "weekly";
+    var h = header() + "<h2>" + (weekly ? "This week's doubles partner" : "Your doubles partner") + "</h2>";
+    if (!G.drawn) {
+      h += '<div class="card mini"><div class="c-top"><span>Singles player</span></div><div class="c-main"><div class="c-name">' + esc(G.you.name) + '</div><div class="c-ovr"><b>' + G.you.ovr + "</b></div></div></div>";
+      h += blankCard(G.drawing) + '<button class="btn" data-act="doDraw2"' + (G.drawing ? " disabled" : "") + ">" + (G.drawing ? "Drawing\u2026" : "Draw partner") + "</button>";
+    } else {
+      var team = teamRating(G.you, G.partner), cover = handCover(G.you, G.partner);
+      h += cardHTML(G.partner, { reveal: true });
+      h += '<div class="panel"><h3>Your team</h3>' +
+        '<div class="stat"><span>' + esc(surname(G.you.name)) + " / " + esc(surname(G.partner.name)) + "</span><b>" + team.toFixed(1) + "</b></div>" +
+        '<div class="stat"><span class="muted">Average of the two overalls</span><b>' + ((G.you.ovr + G.partner.ovr) / 2).toFixed(1) + "</b></div>" +
+        '<div class="stat"><span class="muted">Hand cover bonus</span><b>+' + cover.toFixed(1) + "</b></div>" +
+        '<p class="small muted">The bonus rises when one player is strong on the left and the other on the right.</p></div>';
+      h += '<button class="btn" data-act="startDoubles">Start the doubles league</button>';
+    }
+    return h;
+  }
+  function phaseScreen() {
+    var ph = G.ph, title = ph.type === "singles" ? "Singles" : "Doubles";
+    var stageTxt = ph.stage === "league" ? "League \u00b7 round " + (ph.ri + 1) + " of " + (ph.n - 1) : ph.stage === "champ" ? "Championship" : "Complete";
+    var h = header() + "<div><h2>" + title + "</h2><p class=\"muted\">" + stageTxt + "</p></div>" + matchPanel(G.last, ph);
+    var dis = G.busy ? " disabled data-busy" : "";
+    if (ph.stage === "league") {
+      h += nextMatchPanel(ph, dis, true, "Sim the rest of the league");
+    } else if (ph.stage === "champ") {
+      var kn = koName(ph, ph.ko.length - 1), first = ph.ko.length === 1;
+      h += '<div class="panel"><h3>Championship ' + kn + "</h3><p>" + (first ? "You finished in the top " + ph.top + ". Win " + koRounds(ph.n) + " matches to take the title." : "You are through to the " + kn + ".") + '</p><button class="btn" data-act="play"' + dis + ">Play the " + kn + "</button></div>";
+    } else {
+      var o = outcome(ph), last = ph.type === "singles";
+      h += '<div class="panel"><h3>' + title + " complete</h3>" +
+        '<div class="stat"><span>League finish</span><b>' + ordinal(o.rank) + " of " + ph.n + "</b></div>" +
+        '<div class="stat"><span>Championship</span><b>' + esc(o.champ) + "</b></div>" +
+        '<div class="stat"><span>' + title + " record</span><b>" + dash(ph.rec.w, ph.rec.l) + "</b></div>" +
+        '<button class="btn" data-act="' + (last ? "goDraw2" : "goFinal") + '"' + dis + ">" + (last ? (G.mode === "weekly" ? "See this week's partner" : "Draw your doubles partner") : "See your season") + "</button></div>";
+    }
+    h += formStrip(ph, title + " matches");
+    if (ph.stage !== "league") h += champPanel(ph);
+    return h + tablePanel(ph);
+  }
+  function finalScreen() {
+    if (G.mode === "weekly") return weeklyFinal();
+    var r = rec(), s = outcome(G.sPh), d = outcome(G.dPh), T = target(), perfect = r.l === 0 && r.w === T;
+    var verdict = perfect ? "A perfect season. " + T + "\u20130." : r.w >= T * 0.8 ? "So close to perfect." : r.w >= T * 0.6 ? "A strong season." : r.w >= T * 0.3 ? "A mixed season." : "A tough season.";
+    return header() +
+      '<div class="panel"><h3>Season complete</h3><div class="big-rec">' + dash(r.w, r.l) + '</div><p class="lead">' + verdict + "</p>" +
+      '<div><div class="out-row"><span>Singles league (' + esc(G.you.name) + ")</span><span>" + ordinal(s.rank) + " of " + G.sPh.n + ", " + dash(G.sPh.rec.w, G.sPh.rec.l) + "</span></div>" +
+      '<div class="out-row"><span>Singles championship</span><span>' + esc(s.champ) + "</span></div>" +
+      '<div class="out-row"><span>Doubles league (' + esc(G.dPh.ents[0].short) + ")</span><span>" + ordinal(d.rank) + " of " + G.dPh.n + ", " + dash(G.dPh.rec.w, G.dPh.rec.l) + "</span></div>" +
+      '<div class="out-row"><span>Doubles championship</span><span>' + esc(d.champ) + "</span></div></div>" +
+      '<div class="row"><button class="btn" data-act="copy">' + (G.copied === "result" ? "Copied" : "Copy my result") + '</button><button class="btn ghost" data-act="again">Play again</button></div></div>' + sharePanel();
+  }
+
+  /* ---------- weekly challenge ---------- */
+  function weeklyHome() {
+    var wk = G.week, wr = weekRec(), run = store.get(KEY.run), inProg = run && run.week === wk && !wr;
+    var h = header() + "<div><h2>Weekly challenge</h2><p class=\"muted\">Week of " + weekLabel(wk) + " \u00b7 resets Monday</p></div>";
+    if (!API) h += banner("The online leaderboard isn't connected. Your result will be saved on this device only.");
+    else if (G.online === false) h += banner("Can't reach the online leaderboard right now. You can still play and send your score later.");
+    if (wr) {
+      h += '<div class="panel"><h3>Your result this week</h3><div class="big-rec">' + dash(wr.w, wr.l) + "</div>" +
+        '<div class="stat"><span>Longest unbeaten run</span><b>' + wr.run + "</b></div>" +
+        (wr.rank ? '<div class="stat"><span>Rank when you finished</span><b>' + ordinal(wr.rank) + "</b></div>" : "") +
+        '<p class="small muted">One attempt a week. The next challenge opens on Monday.</p>' +
+        '<button class="btn" data-act="openTables">See the tables</button></div>';
+    } else {
+      h += '<div class="panel"><ul class="rules">' +
+        '<li><span class="tag">1</span><span>Everyone gets the same singles player and doubles partner this week.</span></li>' +
+        '<li><span class="tag">2</span><span>Play 8-player singles and doubles leagues, then the championships. That is up to 18 matches.</span></li>' +
+        '<li><span class="tag">3</span><span>One attempt a week. If you close the page, your run is saved and you can carry on.</span></li>' +
+        '<li><span class="tag">4</span><span>Two tables: most wins, and longest unbeaten run (wins in a row from your first match).</span></li></ul>' +
+        (G.profile ? '<div class="stat"><span class="muted">Playing as</span><b>' + esc(G.profile.nick) + '</b></div>' : "") +
+        '<button class="btn" data-act="startWeekly">' + (inProg ? "Resume this week's run" : "Start this week's challenge") + "</button>" +
+        '<button class="btn ghost" data-act="openTables">See the tables</button></div>';
+    }
+    return h;
+  }
+  function weeklyFinal() {
+    var r = rec(), wr = weekRec(), run = wr ? wr.run : unbeatenRun([G.sPh, G.dPh]);
+    var s = outcome(G.sPh), d = outcome(G.dPh), sub = G.submit, status = "";
+    if (sub) {
+      if (sub.state === "pending") status = '<p class="muted">Sending your score\u2026</p>';
+      else if (sub.state === "ok") status = '<p class="ok">Score sent' + (sub.rank ? ". You are ranked " + ordinal(sub.rank) + " this week so far." : ".") + "</p>";
+      else if (sub.state === "local") status = '<p class="muted">Saved on this device. The online leaderboard isn\'t connected yet.</p>';
+      else if (sub.state === "fail") status = '<p class="err">' + esc(sub.msg || "Couldn't send your score.") + " Your result is saved on this device.</p>" +
+        '<button class="btn ghost" data-act="' + (sub.fix === "nick" ? "profile" : "retrySubmit") + '">' + (sub.fix === "nick" ? "Change nickname" : "Try again") + "</button>";
+    }
+    return header() +
+      '<div class="panel"><h3>Week of ' + weekLabel(G.week) + "</h3><div class=\"big-rec\">" + dash(r.w, r.l) + "</div>" +
+      '<p class="lead">' + (r.l === 0 && r.w === 18 ? "A perfect week." : "Longest unbeaten run: " + run + ".") + "</p>" +
+      '<div><div class="out-row"><span>Singles (' + esc(G.you.name) + ")</span><span>" + ordinal(s.rank) + " of " + G.sPh.n + " \u00b7 " + esc(s.champ) + "</span></div>" +
+      '<div class="out-row"><span>Doubles (' + esc(G.dPh.ents[0].short) + ")</span><span>" + ordinal(d.rank) + " of " + G.dPh.n + " \u00b7 " + esc(d.champ) + "</span></div></div>" +
+      status +
+      '<div class="row"><button class="btn" data-act="openTables">See the tables</button><button class="btn ghost" data-act="copy">' + (G.copied === "result" ? "Copied" : "Copy my result") + "</button></div></div>" + sharePanel();
+  }
+  function finishWeekly() {
+    if (weekRec()) return;
+    var r = rec(), run = unbeatenRun([G.sPh, G.dPh]);
+    store.set(KEY.week, { week: G.week, w: r.w, l: r.l, run: run, submitted: false, rank: null });
+    var list = store.get(KEY.scores) || [];
+    list.push({ week: G.week, nick: G.profile ? G.profile.nick : "You", wins: r.w, losses: r.l, run: run });
+    store.set(KEY.scores, list.slice(-60));
+  }
+  function submitWeekly() {
+    var wr = weekRec();
+    if (!wr) return;
+    if (wr.submitted) { G.submit = { state: "ok", rank: wr.rank }; return; }
+    if (!API) { G.submit = { state: "local" }; return; }
+    G.submit = { state: "pending" };
+    api({ action: "submit", week: G.week, code: G.profile.code, nick: G.profile.nick, wins: wr.w, losses: wr.l, run: wr.run, target: 18 }).then(function (j) {
+      if (j && (j.ok || j.error === "already")) {
+        wr.submitted = true; wr.rank = j.rank || null; store.set(KEY.week, wr);
+        G.submit = { state: "ok", rank: wr.rank };
+      } else {
+        var e = j && j.error;
+        G.submit = { state: "fail", msg: e === "taken" ? "That nickname has been taken by someone else." : e === "bad_week" ? "This week has closed." : "The leaderboard turned the score down.", fix: e === "taken" ? "nick" : "" };
+      }
+      if (G.screen === "final") render();
+    }).catch(function () {
+      G.submit = { state: "fail", msg: "Couldn't reach the leaderboard." };
+      if (G.screen === "final") render();
+    });
+  }
+
+  /* ---------- tables ---------- */
+  var SAMPLE = [["Sample \u00b7 Alley Cat", 16, 2, 9], ["Sample \u00b7 Back Wall", 14, 4, 6], ["Sample \u00b7 Left Kill", 13, 5, 4], ["Sample \u00b7 Ace Server", 11, 7, 3], ["Sample \u00b7 Wall Hugger", 9, 9, 2], ["Sample \u00b7 Late Starter", 6, 12, 1]];
+  function boardRows() {
+    var wk = G.week + G.tableWeek, rows = [];
+    if (G.boardState === "ok" && G.board) rows = G.board.rows.map(function (r) { return { nick: r.nick, w: r.wins, l: r.losses, run: r.run }; });
+    else if (G.boardState === "local") {
+      (store.get(KEY.scores) || []).forEach(function (s) { if (s.week === wk) rows.push({ nick: s.nick, w: s.wins, l: s.losses, run: s.run, mine: true }); });
+      if (G.tableWeek === 0) SAMPLE.forEach(function (s) { rows.push({ nick: s[0], w: s[1], l: s[2], run: s[3], sample: true }); });
+    }
+    rows.sort(function (a, b) { return G.tabSort === "wins" ? (b.w - a.w || b.run - a.run) : (b.run - a.run || b.w - a.w); });
+    return rows;
+  }
+  function tablesScreen() {
+    var me = G.profile ? G.profile.nick : null, wk = G.week + G.tableWeek;
+    var h = header() + "<h2>Weekly tables</h2>";
+    h += '<div class="tabs"><button class="tab' + (G.tableWeek === 0 ? " on" : "") + '" data-act="tabWeek" data-w="0" aria-pressed="' + (G.tableWeek === 0) + '">This week</button><button class="tab' + (G.tableWeek === -1 ? " on" : "") + '" data-act="tabWeek" data-w="-1" aria-pressed="' + (G.tableWeek === -1) + '">Last week</button></div>';
+    h += '<div class="tabs"><button class="tab' + (G.tabSort === "wins" ? " on" : "") + '" data-act="tabSort" data-s="wins" aria-pressed="' + (G.tabSort === "wins") + '">Most wins</button><button class="tab' + (G.tabSort === "run" ? " on" : "") + '" data-act="tabSort" data-s="run" aria-pressed="' + (G.tabSort === "run") + '">Unbeaten run</button></div>';
+    if (G.boardState === "local") h += banner("The online leaderboard isn't connected yet, so this shows your own results and sample rows.");
+    var body;
+    if (G.boardState === "loading") body = '<p class="muted">Loading the table\u2026</p>';
+    else if (G.boardState === "error") body = '<p class="err">Couldn\'t load the table.</p><button class="btn ghost" data-act="reloadBoard">Try again</button>';
+    else {
+      var rows = boardRows(), shown = rows.slice(0, 25), html = "", mine = -1, i;
+      for (i = 0; i < rows.length; i++) if (me && rows[i].nick === me && !rows[i].sample) { mine = i; break; }
+      function tr(r, idx) {
+        var you = (me && r.nick === me && !r.sample) || r.mine;
+        return '<tr class="' + (you ? "you" : "") + (r.sample ? " sample" : "") + '"><td>' + (idx + 1) + "</td><td>" + esc(r.nick) + "</td><td>" + r.w + "</td><td>" + r.l + "</td><td>" + r.run + "</td></tr>";
+      }
+      shown.forEach(function (r, idx) { html += tr(r, idx); });
+      if (mine >= 25) html += tr(rows[mine], mine);
+      body = rows.length ? '<div class="table-wrap"><table class="table"><thead><tr><th>#</th><th>Player</th><th>W</th><th>L</th><th>Run</th></tr></thead><tbody>' + html + "</tbody></table></div>" +
+        '<p class="small muted">' + (G.boardState === "ok" ? rows.length + " player" + (rows.length === 1 ? "" : "s") + " this week." : "Run is wins in a row from your first match.") + "</p>"
+        : '<p class="muted">Nobody has posted a score for this week yet.</p>';
+    }
+    return h + '<div class="panel"><h3>Week of ' + weekLabel(wk) + "</h3>" + body + "</div>";
+  }
+  function loadBoard() {
+    var wk = G.week + G.tableWeek;
+    G.board = null;
+    if (!API) { G.boardState = "local"; return; }
+    G.boardState = "loading";
+    api({ action: "top", week: wk }).then(function (j) {
+      if (wk !== G.week + G.tableWeek) return;
+      if (j && j.ok) { G.board = j; G.boardState = "ok"; } else G.boardState = "error";
+      if (G.screen === "tables") render();
+    }).catch(function () { if (wk === G.week + G.tableWeek) { G.boardState = "error"; if (G.screen === "tables") render(); } });
+  }
+
+  /* ---------- career ---------- */
+  function careerCard() {
+    var c = G.career, y = c.you;
+    return { name: y.name, county: y.county, cat: "Your player", era: GRADES[c.grade].name, rare: false, L: y.L, R: y.R, P: y.P, S: y.S, ovr: y.ovr };
+  }
+  function ladder(gi) {
+    return '<div class="ladder">' + GRADES.map(function (g, i) { return '<div class="rung' + (i === gi ? " on" : i < gi ? " done" : "") + '">' + g.name + "</div>"; }).join("") + "</div>";
+  }
+  function createScreen() {
+    var cr = G.create, left = START_POINTS, k;
+    ATTRS.forEach(function (a) { left -= cr.pts[a]; });
+    var nameOk = NAME_RE.test(cr.name.trim());
+    var rows = ATTRS.map(function (a) {
+      return '<div class="stepper"><span>' + ATTR_NAME[a] + '</span><b class="val">' + (40 + cr.pts[a]) + '</b><button class="step" data-act="pt" data-attr="' + a + '" data-d="-1" aria-label="Lower ' + ATTR_NAME[a] + '"' + (cr.pts[a] <= 0 ? " disabled" : "") + '>\u2212</button><button class="step" data-act="pt" data-attr="' + a + '" data-d="1" aria-label="Raise ' + ATTR_NAME[a] + '"' + (left <= 0 ? " disabled" : "") + ">+</button></div>";
+    }).join("");
+    var pick = G.randomPick;
+    return header() +
+      '<div><h2>Start a career</h2><p class="muted">Begin in Junior B and work up to Senior. You can train one skill before every match.</p></div>' +
+      '<div class="panel"><h3>Create your player</h3><div class="field"><label for="player-name">Player name</label><input id="player-name" type="text" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" value="' + esc(cr.name) + '" placeholder="Your name or a made-up one"></div>' +
+      '<div class="stat"><span class="muted">Everyone starts on 40. Spend your points.</span><b style="white-space:nowrap">' + left + " left</b></div>" + rows +
+      '<button class="btn" data-act="startCreated"' + (nameOk && left === 0 ? "" : " disabled") + ">Start career</button>" +
+      (nameOk ? (left === 0 ? "" : '<p class="small muted">Spend all ' + START_POINTS + " points to start.</p>") : '<p class="small muted">Enter a name of at least 2 letters.</p>') + "</div>" +
+      '<div class="panel"><h3>Or draw a random player</h3>' +
+      (pick ? cardHTML(pick, { reveal: true }) + '<div class="row"><button class="btn" data-act="startRandom">Start with this player</button><button class="btn ghost" data-act="drawRandom">Draw again</button></div>' :
+        '<p class="small muted">A made-up Junior B player with a random name and county.</p><button class="btn ghost" data-act="drawRandom">Draw a random player</button>') + "</div>";
+  }
+  function careerHomeScreen() {
+    var c = G.career, h = header() + "<div><h2>Career</h2><p class=\"muted\">Season " + c.season + " \u00b7 " + GRADES[c.grade].name + "</p></div>";
+    if (G.careerMsg) { h += '<div class="banner good">' + esc(G.careerMsg) + "</div>"; }
+    h += cardHTML(careerCard(), { reveal: false });
+    h += '<div class="panel"><h3>The ladder</h3>' + ladder(c.grade) +
+      '<p class="small muted">' + (c.grade < 3 ? "Finish in the top 2 of the league, or win the championship, to move up, once you have at least " + GRADES[c.grade].minSeasons + " seasons in this grade (" + Math.min(c.log.filter(function (e) { return e.grade === c.grade; }).length, GRADES[c.grade].minSeasons) + " done)." : "You are in Senior. Paul Brady and the stars are in the league every year. Win the league or the Senior Cup.") + "</p>" +
+      '<div class="stat"><span>Career record</span><b>' + dash(c.wins, c.losses) + "</b></div>" +
+      '<div class="stat"><span>Trophies won</span><b>' + c.titles + "</b></div>" +
+      '<div class="stat"><span>Overall since the start</span><b>' + c.startOvr + " \u2192 " + c.you.ovr + "</b></div>" +
+      '<button class="btn" data-act="startSeason">' + (c.ph ? "Resume season " + c.season : "Start season " + c.season) + "</button></div>";
+    if (c.log.length) {
+      h += '<div class="panel"><h3>Past seasons</h3><div>' + c.log.slice(0, 6).map(function (e) {
+        return '<div class="out-row"><span>S' + e.season + " \u00b7 " + GRADES[e.grade].name + "</span><span>" + ordinal(e.rank) + ", " + dash(e.w, e.l) + (e.champ ? (GRADES[e.grade].real ? " \u00b7 League champion" : " \u00b7 Champion") : "") + (e.cup ? " \u00b7 Cup winner" : "") + (e.promoted ? " \u00b7 Promoted" : "") + "</span></div>";
+      }).join("") + "</div></div>";
+    }
+    if (G.confirmNew) h += '<div class="panel"><p><b>Start over?</b> This deletes your current career.</p><div class="row"><button class="btn" data-act="confirmNewYes">Yes, start over</button><button class="btn ghost" data-act="confirmNewNo">Keep my career</button></div></div>';
+    else h += '<button class="btn ghost" data-act="newCareer">Start a new career</button>';
+    return h;
+  }
+  function trainPanel(ph) {
+    var y = G.career.you;
+    var btns = ATTRS.map(function (k) {
+      var b = trainBase(y[k]), lo = Math.floor(b), hi = Math.ceil(b);
+      var text = y[k] >= 99 ? "maxed" : (lo === hi ? "+" + lo : "+" + lo + " to +" + hi);
+      return '<button class="train-btn" data-act="train" data-attr="' + k + '"' + (ph.trained || y[k] >= 99 ? " disabled" : "") + "><b>" + ATTR_NAME[k] + "</b><span>" + y[k] + " \u00b7 " + text + "</span></button>";
+    }).join("");
+    var drills = DRILLS.map(function (d) {
+      var lo = Math.min.apply(null, d.a.map(function (k) { return Math.floor(drillBase(y[k])); })), hi = Math.max.apply(null, d.a.map(function (k) { return Math.ceil(drillBase(y[k])); }));
+      var maxed = d.a.every(function (k) { return y[k] >= 99; });
+      return '<button class="train-btn" data-act="trainDrill" data-drill="' + d.key + '"' + (ph.trained || maxed ? " disabled" : "") + "><b>" + d.name + "</b><span>" + d.a.map(function (k) { return ATTR_NAME[k]; }).join(" + ") + " \u00b7 +" + lo + (hi > lo ? " to +" + hi : "") + " each</span></button>";
+    }).join("");
+    var lt = ph.lastTrain, said = "";
+    if (ph.trained && lt) {
+      if (lt.drill) said = lt.drillName + ": " + Object.keys(lt.gains).map(function (k) { return ATTR_NAME[k] + " +" + lt.gains[k]; }).join(", ") + ". Overall is now " + y.ovr + ".";
+      else if (lt.attr) said = ATTR_NAME[lt.attr] + " +" + lt.gain + ". Overall is now " + y.ovr + ".";
+      else said = "Rested this round.";
+    }
+    var msg = ph.trained && lt ? '<p class="ok">' + said + "</p>" : '<p class="small muted">Pick one session before this match: a single skill, or a shot practice that trains two skills at once. Gains get smaller as a skill improves.</p>';
+    return '<div class="panel"><div class="stat"><h3>Training</h3><b>Overall ' + y.ovr + "</b></div>" + msg + '<div class="train-grid">' + btns + '</div><h3 class="sub">Shot practice</h3><div class="train-grid">' + drills + "</div>" +
+      (ph.trained ? "" : '<button class="btn ghost" data-act="skipTrain">Skip training</button>') + "</div>";
+  }
+  function cupOutcome(ph) {
+    if (ph.stage !== "done") return "";
+    if (ph.champion === 0) return "Cup winner";
+    var l = ph.results[ph.results.length - 1];
+    return "Lost the " + l.label.replace("Cup ", "");
+  }
+  function treeTie(ph, t) {
+    if (!t) return '<div class="bt tbd"><div class="bp"><span>To be decided</span></div><div class="bp"><span>To be decided</span></div></div>';
+    var mine = t.a === 0 || t.b === 0;
+    function row(id, wins) {
+      var e = ph.ents[id], w = t.win === id;
+      return '<div class="bp' + (w ? " w" : t.win !== undefined ? " x" : "") + (id === 0 ? " me" : "") + '"><span>' + esc(e.short) + "</span><b>" + (t.res ? wins : "") + "</b></div>";
+    }
+    return '<div class="bt' + (mine ? " mine" : "") + '">' + row(t.a, t.res ? t.res.wa : "") + row(t.b, t.res ? t.res.wb : "") + "</div>";
+  }
+  function cupTree(ph) {
+    var total = ph.krounds, cols = "", r, i, cur = ph.stage === "done" ? total - 1 : ph.ko.length - 1;
+    for (r = 0; r < total; r++) {
+      var count = Math.pow(2, total - 1 - r), round = ph.ko[r], ties = "";
+      for (i = 0; i < count; i++) ties += treeTie(ph, round ? round[i] : null);
+      cols += '<div class="tcol' + (r === cur ? " cur" : "") + '"><div class="thead">' + cap1(koName(ph, r)) + "</div>" + ties + "</div>";
+    }
+    return '<div class="panel"><h3>' + (ph.cty ? "County draw" : "Cup draw") + '</h3><div class="tree" data-cur="' + cur + '">' + cols + "</div>" +
+      (ph.stage === "done" ? "<p><b>" + (ph.cty ? "County champions: " : "Cup winner: ") + esc(ph.ents[ph.champion].name) + "</b></p>" : "") +
+      '<p class="small muted">Swipe sideways to follow the draw. Your matches are highlighted.</p></div>';
+  }
+  function careerSummary() {
+    var c = G.career, ph = c.ph, cup = c.cup, g = GRADES[ph.grade], f = careerFinish(ph, cup, stayOf(c, ph)), r = seasonRec(c), parts = [], pips = [];
+    if (ph.noChamp) { parts.push("League: " + ordinal(f.rank) + " of " + ph.n + (f.champ ? " (champions)" : "")); parts.push("Cup: " + (cup ? (cup.champion === 0 ? "winner" : cupOutcome(cup).toLowerCase()) : "not played")); }
+    else { var o = outcome(ph); parts.push("League: " + ordinal(o.rank) + " of " + ph.n); parts.push("Championship: " + o.champ); }
+    [ph, cup].forEach(function (p) { if (p) p.results.forEach(function (x) { pips.push(x.won ? 1 : 0); }); });
+    return { c: c, g: g, f: f, r: r, parts: parts, pips: pips };
+  }
+  function cupScreen() {
+    var c = G.career, ph = G.ph, dis = G.busy ? " disabled data-busy" : "", done = ph.stage === "done";
+    var kn = done ? "" : koName(ph, ph.ko.length - 1);
+    var h = header() + "<div><h2>Senior Cup</h2><p class=\"muted\">Season " + c.season + " \u00b7 " + (done ? "Cup complete" : cap1(kn)) + "</p></div>" + matchPanel(G.last, ph);
+    if (!done) {
+      var round = ph.ko[ph.ko.length - 1], t = round.filter(function (x) { return x.a === 0 || x.b === 0; })[0], opp = ph.ents[t.a === 0 ? t.b : t.a], you = ph.ents[0];
+      h += trainPanel(ph) + '<div class="panel match"><h3>Next: ' + kn + '</h3><div class="names"><div class="side"><div class="nm">' + esc(you.short) + '</div><div class="rt">Rating ' + you.rating.toFixed(0) + '</div></div><div class="vs">VS</div><div class="side r"><div class="nm">' + esc(opp.short) + '</div><div class="rt">Rating ' + opp.rating.toFixed(0) + "</div></div></div>" +
+        '<p class="small muted">Lose and you are out of the cup for the year.</p><button class="btn" data-act="play"' + dis + ">Play the " + kn + "</button></div>";
+    } else {
+      var sm = careerSummary();
+      h += '<div class="panel"><h3>Season ' + c.season + " complete</h3>" +
+        '<div class="stat"><span>League finish</span><b>' + ordinal(sm.f.rank) + " of " + c.ph.n + "</b></div>" +
+        '<div class="stat"><span>Senior Cup</span><b>' + esc(cupOutcome(ph)) + "</b></div>" +
+        '<div class="stat"><span>Season record</span><b>' + dash(sm.r.w, sm.r.l) + "</b></div>" +
+        (sm.f.champ || sm.f.cup ? '<p class="verdict win">' + (sm.f.champ && sm.f.cup ? "League and Cup double" : sm.f.champ ? "League champion" : "Cup winner") + "</p>" : '<p class="muted">Another year in Senior. Paul Brady will be back.</p>') +
+        '<button class="btn" data-act="careerNext"' + dis + ">Continue</button></div>" + sharePanel();
+    }
+    return h + cupTree(ph) + formStrip(ph, "Cup matches");
+  }
+  function careerPhaseScreen() {
+    var c = G.career, ph = G.ph, g = GRADES[ph.grade], senior = !!g.real;
+    if (ph.cup) return cupScreen();
+    var stageTxt = ph.stage === "league" ? "League \u00b7 " + (senior ? "match " : "round ") + (ph.ri + 1) + " of " + (ph.n - 1) : ph.stage === "champ" ? "Championship" : ph.noChamp ? "League complete" : "Season complete";
+    var h = header() + "<div><h2>" + g.name + (senior ? " League" : "") + "</h2><p class=\"muted\">Season " + c.season + " \u00b7 " + stageTxt + "</p></div>" + matchPanel(G.last, ph);
+    var dis = G.busy ? " disabled data-busy" : "";
+    if (ph.stage === "league") {
+      h += trainPanel(ph) + nextMatchPanel(ph, dis, true, "Sim the rest (no training)");
+    } else if (ph.stage === "champ") {
+      var kn = koName(ph, ph.ko.length - 1), first = ph.ko.length === 1;
+      h += trainPanel(ph) + '<div class="panel"><h3>Championship ' + kn + "</h3><p>" + (first ? "You finished in the top " + ph.top + ". Win " + koRounds(ph.n) + " matches to take the title." : "You are through to the " + kn + ".") + '</p><button class="btn" data-act="play"' + dis + ">Play the " + kn + "</button></div>";
+    } else if (ph.noChamp) {
+      var fl = careerFinish(ph, null);
+      h += '<div class="panel"><h3>League complete</h3><div class="stat"><span>League finish</span><b>' + ordinal(fl.rank) + " of " + ph.n + '</b></div><div class="stat"><span>League record</span><b>' + dash(ph.rec.w, ph.rec.l) + "</b></div>" +
+        (fl.champ ? '<p class="verdict win">League champion</p>' : '<p class="muted">Paul Brady and the other stars take some beating. Next is the Senior Cup, a separate 32-player knockout.</p>') +
+        '<button class="btn" data-act="startCup"' + dis + ">Go to the Senior Cup</button></div>";
+    } else {
+      var f = careerFinish(ph, null, stayOf(c, ph)), o = outcome(ph), need = g.minSeasons - stayOf(c, ph);
+      h += '<div class="panel"><h3>Season ' + c.season + " complete</h3>" +
+        '<div class="stat"><span>League finish</span><b>' + ordinal(o.rank) + " of " + ph.n + "</b></div>" +
+        '<div class="stat"><span>Championship</span><b>' + esc(o.champ) + "</b></div>" +
+        '<div class="stat"><span>Season record</span><b>' + dash(ph.rec.w, ph.rec.l) + "</b></div>" +
+        (f.promoted ? '<p class="verdict win">Promoted to ' + GRADES[ph.grade + 1].name + "</p>" : f.earned ? '<p class="muted">You have earned promotion, but you need ' + need + " more season" + (need === 1 ? "" : "s") + " of experience in " + g.name + " first.</p>" : '<p class="muted">Not enough to go up this year. You stay in ' + g.name + ".</p>") +
+        '<button class="btn" data-act="careerNext"' + dis + ">Continue</button></div>" + sharePanel();
+    }
+    h += formStrip(ph, "Season matches");
+    if (ph.stage !== "league" && !ph.noChamp) h += champPanel(ph);
+    return h + tablePanel(ph);
+  }
+
+  /* ---------- daily draw ---------- */
+  function dailyRec(t, num) {
+    return { label: "Daily draw \u00b7 Day " + num, you: { short: surname(t.you), rating: t.youOvr }, opp: { short: surname(t.opp), rating: t.oppOvr }, games: t.games.map(function (g) { return { you: g.you, opp: g.opp }; }), won: t.won, shown: true };
+  }
+  function dailyScreen() {
+    var day = G.day, d = curDaily(), draw = dailyDraw(day), num = Math.max(1, day - DAILY_EPOCH + 1);
+    var played = !!(d && d.today && d.today.day === day) || !!G.last, st = liveStreak(d, day);
+    var h = header() + "<div><h2>Daily draw</h2><p class=\"muted\">Day " + num + " \u00b7 a new draw every day at midnight, Irish time</p></div>";
+    var pips = "";
+    (d ? d.history.slice(-14) : []).forEach(function (x) { pips += '<span class="pip ' + (x.won ? "w" : "l") + '">' + (x.won ? "W" : "L") + "</span>"; });
+    h += '<div class="panel"><div class="streak"><b>\ud83d\udd25 ' + st + "</b><span>day streak</span></div>" +
+      '<div class="stat"><span>Best streak</span><b>' + (d ? d.best : 0) + "</b></div>" +
+      (pips ? '<div class="form" aria-label="Recent days">' + pips + "</div>" : "") +
+      (st > 0 && !played ? '<p class="small muted">Win today to make it ' + (st + 1) + ".</p>" : !d && !played ? '<p class="small muted">Win a match today to start a streak. Win again tomorrow to keep it going.</p>' : "") + "</div>";
+    var rec = G.last || (d && d.today && d.today.day === day ? dailyRec(d.today, num) : null);
+    if (rec) h += matchPanel(rec, null);
+    h += '<div class="panel"><h3>Today\'s draw</h3>' + cardHTML(draw.you, { mini: true }) + '<div class="vsline">VS</div>' + cardHTML(draw.opp, { mini: true }) +
+      (played ? "" : '<p class="small muted">Everyone gets the same two players today. One match, two games to 15 and a tiebreak to 11 if needed.</p><button class="btn big" data-act="dailyPlay">Play today\'s match</button>') + "</div>";
+    if (played && !G.busy && d && d.today) h += '<p class="small muted">Come back tomorrow for a new draw. Win again to keep your streak alive.</p>' + sharePanel();
+    return h;
+  }
+
+  /* ---------- county championship ---------- */
+  function sideNames(team) {
+    var p = team.players;
+    return [["Singles 1", p[0].name + " \u00b7 " + p[0].ovr + (p[0].cat === "Fictional" ? " (made up)" : "")], ["Singles 2", p[1].name + " \u00b7 " + p[1].ovr + (p[1].cat === "Fictional" ? " (made up)" : "")],
+      ["Doubles", surname(p[2].name) + " / " + surname(p[3].name) + " \u00b7 " + teamRating(p[2], p[3]).toFixed(0)]];
+  }
+  function teamPanel(county) {
+    var T = countyTeams(), rows = sideNames(T[county]).map(function (r) { return '<div class="out-row"><span>' + r[0] + "</span><span>" + esc(r[1]) + "</span></div>"; }).join("");
+    return '<div class="panel"><h3>' + esc(county) + ' team</h3><div>' + rows + '</div><p class="small muted">' + (T[county].real ? T[county].real + " real player" + (T[county].real === 1 ? "" : "s") + ". The rest are made up." : "All made-up players for this county.") + "</p></div>";
+  }
+  function countyHomeScreen() {
+    var cp = G.cph, h = header() + "<div><h2>County Championship</h2><p class=\"muted\">All 32 counties. One knockout draw.</p></div>";
+    if (cp && cp.stage === "champ") {
+      h += '<div class="panel"><h3>Your run</h3><div class="stat"><span>' + esc(cp.ents[0].name) + '</span><b>' + countyRoundName(cp, cp.ko.length - 1) + "</b></div>" +
+        '<button class="btn" data-act="countyResume">Resume</button><button class="btn ghost" data-act="countyAbandon">Start a new run</button></div>';
+      return h;
+    }
+    if (cp && cp.stage === "done") {
+      var won = cp.champion === 0;
+      h += '<div class="panel"><h3>Last run</h3><div class="stat"><span>' + esc(cp.ents[0].name) + "</span><b>" + (won ? "Champions" : "Knocked out") + "</b></div></div>";
+    }
+    var opts = COUNTIES.map(function (c) { return '<option value="' + c + '"' + ((G.pickCounty || "Antrim") === c ? " selected" : "") + ">" + c + "</option>"; }).join("");
+    h += '<div class="panel"><ul class="rules">' +
+      '<li><span class="tag">1</span><span>All 32 counties are in the draw. You take one county and go for the title.</span></li>' +
+      '<li><span class="tag">2</span><span>Each tie is three matches: two singles and a doubles. All three are played. Most wins takes the tie, and total points are tallied.</span></li>' +
+      '<li><span class="tag">3</span><span>Five rounds to win it: round of 32, round of 16, quarter-final, semi-final and final.</span></li></ul>' +
+      '<div class="field"><label for="county-select">Pick your county</label><select id="county-select" class="select">' + opts + '</select></div>' +
+      '<button class="btn big" data-act="pickCountyGo">Play as this county</button>' +
+      '<button class="btn ghost" data-act="drawCounty">Or draw a random county</button>' +
+      '<p class="small muted">Counties with real players use them. Every team is topped up to four with made-up players.</p></div>';
+    return h;
+  }
+  function countyRunScreen() {
+    var ph = curCph(), T = countyTeams(), me = ph.ents[0], done = ph.stage === "done", dis = G.busy ? " disabled data-busy" : "";
+    var h = header() + "<div><h2>" + esc(me.name) + '</h2><p class="muted">County Championship \u00b7 ' + (done ? "Complete" : countyRoundName(ph, ph.ko.length - 1)) + "</p></div>" + matchPanel(G.last, ph);
+    if (!done) {
+      var t = userTie(ph), youIsA = t.a === 0, opp = ph.ents[youIsA ? t.b : t.a];
+      var specs = rubberSpecs(T[ph.ents[t.a].name], T[ph.ents[t.b].name]), idx = t.rub.length;
+      var rows = specs.map(function (sp, i) {
+        var r = t.rub[i], nm = (youIsA ? sp.na + " v " + sp.nb : sp.nb + " v " + sp.na), res = r ? ((r.winner === 0) === youIsA ? '<b class="w">W</b>' : '<b class="l">L</b>') + " " + (youIsA ? r.pa + "\u2013" + r.pb : r.pb + "\u2013" + r.pa) : (i === idx ? "next" : "");
+        return '<div class="out-row"><span>' + sp.label + " \u00b7 " + esc(nm) + "</span><span>" + res + "</span></div>";
+      }).join("");
+      h += '<div class="panel"><h3>' + countyRoundName(ph, ph.ko.length - 1) + " \u00b7 " + esc(me.name) + " v " + esc(opp.name) + "</h3>" +
+        '<div class="stat"><span>Matches won</span><b>' + (youIsA ? t.wa + "\u2013" + t.wb : t.wb + "\u2013" + t.wa) + '</b></div><div class="stat"><span>Total points</span><b>' + (youIsA ? (t.pa || 0) + "\u2013" + (t.pb || 0) : (t.pb || 0) + "\u2013" + (t.pa || 0)) + "</b></div><div>" + rows + "</div>" +
+        '<button class="btn" data-act="countyPlay"' + dis + ">Play " + specs[idx].label + "</button></div>";
+    } else {
+      var won = ph.champion === 0, last = ph.results[ph.results.length - 1];
+      h += '<div class="panel"><h3>Championship complete</h3><div class="stat"><span>Result</span><b>' + (won ? "County champions" : "Out in the " + esc(last.label.toLowerCase())) + "</b></div>" +
+        '<div class="stat"><span>Ties won</span><b>' + dash(ph.rec.w, ph.rec.l) + "</b></div>" +
+        '<div class="stat"><span>Champions</span><b>' + esc(ph.ents[ph.champion].name) + "</b></div>" +
+        (won ? '<p class="verdict win">You won it</p>' : '<p class="muted">Pick a county and go again.</p>') +
+        '<button class="btn" data-act="countyAbandon" ' + dis + ">Play again</button></div>" + (G.busy ? "" : sharePanel());
+    }
+    h += cupTree(ph) + formStrip(ph, "Ties");
+    return h + teamPanel(me.name);
+  }
+
+  /* ---------- sharing: a picture card, plus text for WhatsApp and friends ---------- */
+  function gameUrl() {
+    if (CFG.SHARE_URL) return CFG.SHARE_URL;
+    try {
+      var u = location.href.split("#")[0].split("?")[0];
+      if (/^https?:/.test(u) && !/claude\.ai$|claudeusercontent\.com$|\.claude\.ai$/.test(location.hostname)) return u;
+    } catch (e) {}
+    return "";
+  }
+  function shareModel() {
+    var r, pips = [], T;
+    if (G.mode === "daily" && G.daily && G.daily.today) {
+      var dd = G.daily, td = dd.today, num = Math.max(1, td.day - DAILY_EPOCH + 1), sc = td.games.map(function (g) { return g.you + "\u2013" + g.opp; }).join(", ");
+      return {
+        kicker: "DAILY DRAW \u00b7 DAY " + num, big: String(liveStreak(dd, td.day)), line: "day streak",
+        lines: [(td.won ? "Won " : "Lost ") + sc, td.you + " v " + td.opp], pips: dd.history.slice(-21).map(function (x) { return x.won ? 1 : 0; }),
+        text: "The Handball Alley daily draw, day " + num + ": I " + (td.won ? "won" : "lost") + " as " + td.you + " against " + td.opp + " (" + sc + "). " + (liveStreak(dd, td.day) ? liveStreak(dd, td.day) + " day streak." : "Streak over, starting again tomorrow.")
+      };
+    }
+    if (G.mode === "county" && G.cph) {
+      var cp = G.cph, cw = cp.champion === 0, cl = cp.results[cp.results.length - 1];
+      var tm = countyTeams()[cp.ents[0].name].players;
+      return {
+        kicker: "COUNTY CHAMPIONSHIP \u00b7 32 COUNTIES", big: dash(cp.rec.w, cp.rec.l), line: cw ? cp.ents[0].name + " are champions" : cp.ents[0].name + " out in the " + cl.label.toLowerCase(),
+        lines: [tm[0].name + ", " + tm[1].name, surname(tm[2].name) + " / " + surname(tm[3].name)], pips: cp.results.map(function (x) { return x.won ? 1 : 0; }),
+        text: "The Handball Alley County Championship: " + cp.ents[0].name + (cw ? " won the title" : " went out in the " + cl.label.toLowerCase()) + " (" + cp.rec.w + "-" + cp.rec.l + " in ties)."
+      };
+    }
+    if (G.mode === "career" && G.career && G.career.ph) {
+      var sm = careerSummary(), c = sm.c;
+      return {
+        kicker: "CAREER \u00b7 SEASON " + c.season + " \u00b7 " + sm.g.name.toUpperCase(), big: dash(sm.r.w, sm.r.l),
+        line: sm.f.promoted ? "Promoted to " + GRADES[c.grade + 1].name : sm.f.champ && sm.f.cup ? "League and Cup double" : sm.f.cup ? "Senior Cup winner" : sm.f.champ ? "Champion" : "Season complete",
+        lines: [c.you.name + " \u00b7 overall " + c.you.ovr].concat(sm.parts), pips: sm.pips,
+        text: "The Handball Alley career: " + c.you.name + " (overall " + c.you.ovr + ") went " + sm.r.w + "-" + sm.r.l + " in season " + c.season + " in " + sm.g.name + ". " + sm.parts.join(". ") + "."
+      };
+    }
+    r = rec();
+    [G.sPh, G.dPh].forEach(function (p) { if (p) p.results.forEach(function (x) { pips.push(x.won ? 1 : 0); }); });
+    if (G.mode === "weekly") {
+      var wr = weekRec(), run = wr ? wr.run : unbeatenRun([G.sPh, G.dPh]);
+      return {
+        kicker: "WEEKLY CHALLENGE \u00b7 WEEK OF " + weekLabel(G.week).toUpperCase(), big: dash(r.w, r.l),
+        line: r.l === 0 && r.w === 18 ? "A perfect week" : "Longest unbeaten run: " + run,
+        lines: ["Singles: " + G.you.name, "Doubles: " + G.dPh.ents[0].short], pips: pips,
+        text: "The Handball Alley weekly challenge (week of " + weekLabel(G.week) + "): I went " + r.w + "-" + r.l + " with " + G.you.name + " and " + G.dPh.ents[0].short + ". Longest unbeaten run: " + run + "."
+      };
+    }
+    T = target();
+    var perfect = r.l === 0 && r.w === T, verdict = perfect ? "A perfect season" : r.w >= T * 0.8 ? "So close to perfect" : r.w >= T * 0.6 ? "A strong season" : r.w >= T * 0.3 ? "A mixed season" : "A tough season";
+    return {
+      kicker: "CLASSIC \u00b7 " + T + "\u20130 \u00b7 " + size().name.toUpperCase() + " LEAGUES", big: dash(r.w, r.l), line: verdict,
+      lines: ["Singles: " + G.you.name, "Doubles: " + G.dPh.ents[0].short], pips: pips,
+      text: "The Handball Alley (" + T + "-0 classic, " + size().name.toLowerCase() + " leagues): I went " + r.w + "-" + r.l + " with " + G.you.name + " in singles and " + G.dPh.ents[0].short + " in doubles." + (perfect ? " Perfect season!" : "")
+    };
+  }
+  function fitFont(x, text, maxW, px, weight, family) {
+    while (px > 18) { x.font = weight + " " + px + "px " + family; if (x.measureText(text).width <= maxW) break; px -= 2; }
+  }
+  function drawShareImage(m) {
+    var W = 1080, H = 1350, cv = document.createElement("canvas"), x, i;
+    cv.width = W; cv.height = H; x = cv.getContext("2d");
+    var FD = '"Barlow Condensed","Arial Narrow",Impact,sans-serif', FB = 'Barlow,Arial,Helvetica,sans-serif';
+    var bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#151f2c"); bg.addColorStop(1, "#080c11"); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    x.strokeStyle = "rgba(255,178,62,0.45)"; x.lineWidth = 6; x.strokeRect(36, 36, W - 72, H - 72);
+    x.textAlign = "center"; x.textBaseline = "alphabetic";
+    x.fillStyle = "#ffb23e"; fitFont(x, m.kicker, W - 180, 44, 600, FB); x.fillText(m.kicker, W / 2, 150);
+    x.fillStyle = "#ffffff"; fitFont(x, m.big, W - 160, 340, 700, FD); x.fillText(m.big, W / 2, 500);
+    x.fillStyle = "#cfe0fa"; fitFont(x, m.line, W - 160, 58, 600, FB); x.fillText(m.line, W / 2, 595);
+    x.fillStyle = "#ffffff";
+    (m.lines || []).slice(0, 4).forEach(function (t, k) { fitFont(x, t, W - 160, 44, 500, FB); x.fillText(t, W / 2, 695 + k * 62); });
+    var n = m.pips.length;
+    if (n) {
+      var perRow = n <= 28 ? 14 : 20, gap = 8, cell = Math.min(56, (W - 200 - (perRow - 1) * gap) / perRow), rows = Math.ceil(n / perRow), top = 960;
+      for (i = 0; i < n; i++) {
+        var rr = Math.floor(i / perRow), inRow = Math.min(perRow, n - rr * perRow), rowW = inRow * cell + (inRow - 1) * gap;
+        var px = (W - rowW) / 2 + (i % perRow) * (cell + gap), py = top + rr * (cell + gap);
+        x.fillStyle = m.pips[i] ? "#4cc487" : "#f0877a";
+        x.beginPath(); if (x.roundRect) x.roundRect(px, py, cell, cell, 8); else x.rect(px, py, cell, cell); x.fill();
+      }
+    }
+    x.fillStyle = "#ffffff"; x.font = "700 64px " + FD; x.fillText("THE HANDBALL ALLEY", W / 2, 1250);
+    x.fillStyle = "#93a1b3"; x.font = "500 28px " + FB; x.fillText("Unofficial fan game \u00b7 40x20 handball, simulated", W / 2, 1296);
+    return cv.toDataURL("image/png");
+  }
+  function shareImgURL(m) {
+    var key = JSON.stringify([m.kicker, m.big, m.line, m.lines, m.pips]);
+    if (G.imgCache && G.imgCache.key === key) return G.imgCache.url;
+    var url = "";
+    try { url = drawShareImage(m); } catch (e) {}
+    G.imgCache = { key: key, url: url };
+    return url;
+  }
+  function dataToFile(dataUrl, name) {
+    var b64 = dataUrl.split(",")[1], bin = atob(b64), arr = new Uint8Array(bin.length), i;
+    for (i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new File([arr], name, { type: "image/png" });
+  }
+  function sharePanel() {
+    var m = shareModel(), img = shareImgURL(m), url = gameUrl();
+    var wa = "https://wa.me/?text=" + encodeURIComponent(m.text + (url ? " " + url : ""));
+    return '<div class="panel"><h3>Share your result</h3>' +
+      (img ? '<img class="share-img" alt="Result card showing ' + esc(m.big) + '" src="' + img + '">' : "") +
+      '<div class="row"><button class="btn" data-act="shareNative">Share</button><a class="btn ghost" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a></div>' +
+      (img ? '<div class="row"><a class="btn ghost" href="' + img + '" download="handball-result.png">Save picture</a></div>' : "") +
+      '<p id="share-msg" class="' + (G.shareMsg ? "ok" : "small muted") + '">' + esc(G.shareMsg || "On a phone, press and hold the picture to save it.") + "</p></div>";
+  }
+
+  /* ---------- render and persistence ---------- */
+  function persist() {
+    if (G.mode === "career" && G.career) store.set(KEY.career, G.career);
+    if (G.mode === "county" && G.cph) store.set(KEY.county, G.cph);
+    if (G.mode === "weekly" && G.you && G.screen !== "home" && G.screen !== "weeklyHome" && G.screen !== "tables" && G.screen !== "profile") {
+      store.set(KEY.run, { week: G.week, screen: G.screen, you: G.you, partner: G.partner, sPh: G.sPh, dPh: G.dPh, phKey: G.ph && G.dPh && G.ph === G.dPh ? "d" : "s" });
+    }
+  }
+  function render() {
+    var s = G.screen, h;
+    if (s === "home") h = homeScreen();
+    else if (s === "profile") h = profileScreen();
+    else if (s === "intro") h = classicSetup();
+    else if (s === "draw1") h = draw1Screen();
+    else if (s === "draw2") h = draw2Screen();
+    else if (s === "phase") h = G.mode === "career" ? careerPhaseScreen() : phaseScreen();
+    else if (s === "final") h = finalScreen();
+    else if (s === "weeklyHome") h = weeklyHome();
+    else if (s === "tables") h = tablesScreen();
+    else if (s === "careerHome") h = careerHomeScreen();
+    else if (s === "dailyHome") h = dailyScreen();
+    else if (s === "countyHome") h = countyHomeScreen();
+    else if (s === "countyRun") h = countyRunScreen();
+    else h = createScreen();
+    app.innerHTML = h;
+    var tr = app.querySelector(".tree");
+    if (tr) { var col = tr.children[Number(tr.getAttribute("data-cur"))]; if (col) tr.scrollLeft = Math.max(0, col.offsetLeft - 12); }
+    persist();
+  }
+  function go(screen) { if (G.cancelReveal) G.cancelReveal(); G.busy = false; G.cphView = null; G.dailyView = null; G.screen = screen; G.last = null; G.shareMsg = ""; render(); window.scrollTo(0, 0); }
+
+  /* ---------- animation helpers ---------- */
+  function runDraw(pickFn, done) {
+    G.drawing = true; G.drawn = false; render();
+    var final = pickFn(), ticks = reduce ? 0 : 16, n = 0;
+    function finish() { G.drawing = false; G.drawn = true; done(final); render(); window.scrollTo(0, 0); }
+    if (!ticks) { finish(); return; }
+    var iv = setInterval(function () {
+      n++;
+      var p = PLAYERS[Math.floor(Math.random() * PLAYERS.length)], box = document.getElementById("shuffle");
+      if (box) box.innerHTML = '<div class="q">' + p.ovr + "</div><div>" + esc(p.name) + "</div>";
+      if (n >= ticks) { clearInterval(iv); finish(); }
+    }, 90);
+  }
+  function revealMatch(r) {
+    var done = false, timer = null, gi = 0, pi = 0, y = 0, o = 0, PT = 85, GAP = 550;
+    if (G.cancelReveal) G.cancelReveal();
+    G.busy = true;
+    function chips() { return document.querySelectorAll("#match .gchip"); }
+    /* Draws the panel from the state above, so it still works if the screen is redrawn mid-match */
+    function paint() {
+      var cs = chips(), k;
+      for (k = 0; k < cs.length; k++) {
+        var g = r.games[k], sc = cs[k].querySelector(".sc");
+        if (!g || !sc) continue;
+        if (done || k < gi) { cs[k].className = "gchip " + (g.you > g.opp ? "won" : "lost"); sc.textContent = g.you + "\u2013" + g.opp; }
+        else if (k === gi) { cs[k].className = "gchip live"; sc.textContent = y + "\u2013" + o; }
+        else { cs[k].className = "gchip pend"; sc.textContent = "\u2013"; }
+      }
+    }
+    function stop() { done = true; clearTimeout(timer); r.shown = true; G.busy = false; G.cancelReveal = null; G.skipReveal = null; }
+    function finish() {
+      if (done) return;
+      stop(); paint();
+      var hint = document.getElementById("skiphint"); if (hint) hint.hidden = true;
+      var v = document.getElementById("verdict");
+      if (v) { v.hidden = false; v.className = "verdict " + (r.won ? "win" : "loss"); v.textContent = r.won ? "You win" : "You lose"; }
+      var bs = document.querySelectorAll("[data-busy]");
+      for (var j = 0; j < bs.length; j++) { bs[j].disabled = false; bs[j].removeAttribute("data-busy"); }
+      var el = document.querySelector(".rec"); if (el) el.innerHTML = chip();
+      var tm = document.getElementById("tiemsg"); if (tm) tm.hidden = false;
+      if (r.onDone) { var cb = r.onDone; r.onDone = null; cb(); }
+    }
+    G.cancelReveal = function () { if (!done) stop(); };
+    G.skipReveal = function () { if (!done) { gi = r.games.length; finish(); } };
+    function tick() {
+      if (done) return;
+      var g = r.games[gi];
+      if (!g) { timer = setTimeout(finish, 250); return; }
+      if (!g.seq || pi >= g.seq.length) {
+        gi++; pi = 0; y = 0; o = 0; paint();
+        timer = setTimeout(tick, g.seq ? GAP : 0);
+        return;
+      }
+      var pt = g.seq[pi]; if (pt === 0) y++; else o++;
+      pi++;
+      paint();
+      var cur = chips()[gi]; if (cur) cur.querySelector(".sc").className = "sc " + (pt === 0 ? "up" : "dn");
+      timer = setTimeout(tick, PT);
+    }
+    if (!document.getElementById("match")) { finish(); return; }
+    paint();
+    timer = setTimeout(tick, 400);
+  }
+  function copyText(t, tag) {
+    function ok() { G.copied = tag; var b = document.querySelector('[data-act="' + (tag === "code" ? "copyCode" : "copy") + '"]'); if (b) b.textContent = "Copied"; }
+    function fallback() {
+      var ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); ok(); } catch (e) { var b = document.querySelector('[data-act="' + (tag === "code" ? "copyCode" : "copy") + '"]'); if (b) b.textContent = t; }
+      document.body.removeChild(ta);
+    }
+    try { navigator.clipboard.writeText(t).then(ok, fallback); } catch (e) { fallback(); }
+  }
+
+  /* ---------- actions ---------- */
+  function afterProfile() {
+    var next = G.after; G.after = null;
+    if (next === "weekly") acts.openWeekly(); else go("home");
+  }
+  var acts = {
+    toggleHow: function () { G.showHow = !G.showHow; render(); },
+    shareGame: function () {
+      var url = gameUrl(), t = "The Handball Alley: draw a handball player, win the league and the championship. Can you go unbeaten?" + (url ? " " + url : "");
+      function copied() { copyText(t, "game"); G.homeMsg = "Copied. Paste it into WhatsApp or a message."; render(); }
+      try { if (navigator.share) navigator.share({ text: t }).catch(function (e) { if (!e || e.name !== "AbortError") copied(); }); else copied(); } catch (e) { copied(); }
+    },
+    home: function () { G.day = dayIndex(Date.now()); G.homeMsg = ""; G.mode = null; G.copied = ""; G.confirmNew = false; G.careerMsg = ""; freshWeek(); go("home"); },
+    profile: function () { G.profileMsg = null; go("profile"); },
+    saveNick: function () {
+      var el = document.getElementById("nick-input"), nick = el ? el.value.replace(/\s+/g, " ").trim() : "", err = nickError(nick);
+      if (err) { G.profileMsg = { where: "nick", ok: false, text: err }; render(); return; }
+      var code = G.profile ? G.profile.code : newCode();
+      function saved() { G.profile = { nick: nick, code: code }; store.set(KEY.profile, G.profile); G.profileMsg = { where: "nick", ok: true, text: "Saved." }; afterProfile(); if (G.screen === "profile") render(); }
+      if (!API) { saved(); return; }
+      G.profileMsg = { where: "nick", ok: true, text: "Saving\u2026" }; render();
+      api({ action: "register", code: code, nick: nick }).then(function (j) {
+        if (j && j.ok) { nick = j.nick || nick; saved(); }
+        else { G.profileMsg = { where: "nick", ok: false, text: j && j.error === "taken" ? "That nickname is taken. Try another." : "Please pick a different nickname." }; render(); }
+      }).catch(function () { G.profileMsg = { where: "nick", ok: false, text: "Couldn't reach the leaderboard. Check your connection and try again." }; render(); });
+    },
+    recover: function () {
+      var el = document.getElementById("code-input"), code = normCode(el ? el.value : "");
+      if (code.length !== 8) { G.profileMsg = { where: "code", ok: false, text: "Codes have 8 letters and numbers, like ABCD-2345." }; render(); return; }
+      api({ action: "lookup", code: code }).then(function (j) {
+        if (j && j.ok) { G.profile = { nick: j.nick, code: code }; store.set(KEY.profile, G.profile); G.profileMsg = { where: "code", ok: true, text: "Welcome back, " + j.nick + "." }; render(); }
+        else { G.profileMsg = { where: "code", ok: false, text: "We couldn't find that code." }; render(); }
+      }).catch(function () { G.profileMsg = { where: "code", ok: false, text: "Couldn't reach the leaderboard. Try again." }; render(); });
+    },
+    copyCode: function () { if (G.profile) copyText(fmtCode(G.profile.code), "code"); },
+
+    /* classic */
+    openClassic: function () { G.mode = "classic"; G.you = null; G.partner = null; G.sPh = null; G.dPh = null; G.ph = null; G.drawn = false; G.copied = ""; go("intro"); },
+    size: function (b) { var k = b.getAttribute("data-size"); if (SIZES[k]) { G.sizeKey = k; store.set(KEY.size, k); render(); } },
+    goDraw1: function () { G.drawn = false; go("draw1"); },
+    doDraw1: function () { runDraw(function () { return drawPlayer([]); }, function (p) { G.you = p; }); },
+    startSingles: function () {
+      G.sPh = G.mode === "weekly" ? weeklyPhase("singles", G.week, G.you, null) : newPhase("singles", G.you, null, size().s);
+      G.ph = G.sPh; go("phase");
+    },
+    goDraw2: function () { G.drawn = G.mode === "weekly"; go("draw2"); },
+    doDraw2: function () { runDraw(function () { return drawPlayer([G.you.id]); }, function (p) { G.partner = p; }); },
+    startDoubles: function () {
+      G.dPh = G.mode === "weekly" ? weeklyPhase("doubles", G.week, G.you, G.partner) : newPhase("doubles", G.you, G.partner, size().d);
+      G.ph = G.dPh; go("phase");
+    },
+    play: function () {
+      var ph = G.ph, r = null;
+      if (G.mode === "career") ph.ents[0].rating = G.career.you.ovr;
+      if (ph.stage === "league") r = playLeagueRound(ph); else if (ph.stage === "champ") r = playChampStep(ph);
+      if (G.mode === "career") { ph.trained = false; ph.lastTrain = null; }
+      G.last = r; G.busy = !!r; render();
+      if (r) { revealMatch(r); var m = document.getElementById("match"); if (m && m.scrollIntoView) m.scrollIntoView({ block: "nearest" }); }
+    },
+    simLeague: function () {
+      if (G.mode === "career") { G.ph.ents[0].rating = G.career.you.ovr; G.ph.trained = false; G.ph.lastTrain = null; }
+      var out = simLeague(G.ph);
+      G.last = out.length ? out[out.length - 1] : null; G.busy = !!G.last; render();
+      if (G.last) revealMatch(G.last);
+    },
+    goFinal: function () {
+      if (G.mode === "weekly") finishWeekly();
+      G.screen = "final"; G.last = null; render(); window.scrollTo(0, 0);
+      if (G.mode === "weekly") { submitWeekly(); render(); }
+    },
+    again: function () { acts.openClassic(); },
+    copy: function () { copyText(shareModel().text, "result"); },
+    shareNative: function () {
+      var m = shareModel(), url = gameUrl(), t = m.text + (url ? " " + url : ""), file = null;
+      try { file = dataToFile(shareImgURL(m), "handball-result.png"); } catch (e) {}
+      function note(msg) { G.shareMsg = msg; var el = document.getElementById("share-msg"); if (el) { el.className = "ok"; el.textContent = msg; } }
+      function fail(e) { if (e && e.name === "AbortError") return; copyText(t, "result"); note("Couldn't open sharing, so the text is copied. Paste it into WhatsApp."); }
+      try {
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], text: t }).catch(fail);
+        else if (navigator.share) navigator.share({ text: t }).catch(fail);
+        else { copyText(t, "result"); note("Copied. Paste it into WhatsApp or a message. You can also save the picture."); }
+      } catch (e) { fail(e); }
+    },
+
+    /* weekly */
+    openWeekly: function () { G.mode = "weekly"; freshWeek(); G.copied = ""; G.submit = null; go("weeklyHome"); },
+    startWeekly: function () {
+      if (!G.profile) { G.after = "weekly"; acts.profile(); return; }
+      var run = store.get(KEY.run);
+      if (run && run.week === G.week && !weekRec()) {
+        G.you = run.you; G.partner = run.partner; G.sPh = run.sPh; G.dPh = run.dPh; G.ph = run.phKey === "d" ? run.dPh : run.sPh; G.drawn = true;
+        G.screen = run.screen === "final" ? "final" : run.screen; G.last = null; render(); window.scrollTo(0, 0);
+        return;
+      }
+      var d = weeklyDraw(G.week);
+      G.you = d.you; G.partner = d.partner; G.sPh = null; G.dPh = null; G.ph = null; G.drawn = true;
+      go("draw1");
+    },
+    retrySubmit: function () { submitWeekly(); render(); },
+    openTables: function () { freshWeek(); G.tableWeek = 0; loadBoard(); go("tables"); },
+    tabWeek: function (b) { G.tableWeek = Number(b.getAttribute("data-w")) === -1 ? -1 : 0; loadBoard(); render(); },
+    tabSort: function (b) { G.tabSort = b.getAttribute("data-s") === "run" ? "run" : "wins"; render(); },
+    reloadBoard: function () { loadBoard(); render(); },
+
+    /* daily draw */
+    openDaily: function () { G.mode = "daily"; G.day = dayIndex(Date.now()); G.last = null; G.dailyView = null; go("dailyHome"); },
+    dailyPlay: function () {
+      var day = dayIndex(Date.now()); G.day = day;
+      var d = G.daily; if (d && d.today && d.today.day === day) { render(); return; }
+      var draw = dailyDraw(day), m = playMatch(draw.you.ovr, draw.opp.ovr), won = m.winner === 0;
+      var games = m.games.map(function (g) { return { you: g.a, opp: g.b, seq: g.seq }; });
+      d = d || { streak: 0, best: 0, lastWinDay: 0, history: [], today: null };
+      G.dailyView = cloneJ(d);
+      var cont = d.lastWinDay === day - 1;
+      if (won) { d.streak = cont ? d.streak + 1 : 1; d.lastWinDay = day; if (d.streak > d.best) d.best = d.streak; } else { d.streak = 0; }
+      d.history.push({ day: day, won: won }); if (d.history.length > 60) d.history = d.history.slice(-60);
+      d.today = { day: day, you: draw.you.name, opp: draw.opp.name, youOvr: draw.you.ovr, oppOvr: draw.opp.ovr, won: won, games: games.map(function (g) { return { you: g.you, opp: g.opp }; }) };
+      G.daily = d; store.set(KEY.daily, d);
+      var num = Math.max(1, day - DAILY_EPOCH + 1);
+      var r = { label: "Daily draw \u00b7 Day " + num, you: { short: surname(draw.you.name), rating: draw.you.ovr }, opp: { short: surname(draw.opp.name), rating: draw.opp.ovr }, games: games, won: won };
+      r.onDone = function () { G.dailyView = null; render(); };
+      G.last = r; G.busy = true; render(); revealMatch(r);
+      var mm = document.getElementById("match"); if (mm && mm.scrollIntoView) mm.scrollIntoView({ block: "nearest" });
+    },
+
+    /* county championship */
+    openCounty: function () { G.mode = "county"; G.last = null; G.cphView = null; go("countyHome"); },
+    drawCounty: function () { acts.startCounty(COUNTIES[Math.floor(Math.random() * COUNTIES.length)]); },
+    pickCountyGo: function () { var el = document.getElementById("county-select"); acts.startCounty(el && COUNTIES.indexOf(el.value) >= 0 ? el.value : COUNTIES[0]); },
+    startCounty: function (c) { G.pickCounty = c; G.cph = newCountyRun(c); G.last = null; store.set(KEY.county, G.cph); go("countyRun"); },
+    countyResume: function () { go("countyRun"); },
+    countyAbandon: function () { G.cph = null; store.del(KEY.county); G.last = null; go("countyHome"); },
+    countyPlay: function () {
+      var ph = G.cph; if (!ph || ph.stage !== "champ") return;
+      G.cphView = cloneJ(ph);
+      var r = playCountyRubber(ph);
+      r.onDone = function () { G.cphView = null; render(); };
+      G.last = r; G.busy = true; render(); revealMatch(r);
+      var mm = document.getElementById("match"); if (mm && mm.scrollIntoView) mm.scrollIntoView({ block: "nearest" });
+    },
+
+    /* career */
+    openCareer: function () { G.mode = "career"; G.careerMsg = ""; G.confirmNew = false; if (G.career) go("careerHome"); else { G.randomPick = null; go("career"); } },
+    pt: function (b) {
+      var a = b.getAttribute("data-attr"), d = Number(b.getAttribute("data-d")), cr = G.create, left = START_POINTS;
+      ATTRS.forEach(function (k) { left -= cr.pts[k]; });
+      if (d > 0 && left <= 0) return;
+      if (d < 0 && cr.pts[a] <= 0) return;
+      cr.pts[a] += d; render();
+    },
+    startCreated: function () {
+      var cr = G.create, left = START_POINTS;
+      ATTRS.forEach(function (k) { left -= cr.pts[k]; });
+      if (left !== 0 || !NAME_RE.test(cr.name.trim())) return;
+      beginCareer(makeCareerPlayer(cr.name.trim(), COUNTIES[Math.floor(Math.random() * COUNTIES.length)], cr.pts));
+    },
+    drawRandom: function () { G.randomPick = randomCareerPlayer(); render(); },
+    startRandom: function () { if (G.randomPick) beginCareer(G.randomPick); },
+    startSeason: function () {
+      var c = G.career;
+      if (!c.ph) c.ph = newCareerPhase(c.you, c.grade);
+      G.ph = c.cup || c.ph; G.careerMsg = ""; go("phase");
+    },
+    train: function (b) {
+      var ph = G.ph, a = b.getAttribute("data-attr");
+      if (ph.trained) return;
+      var gain = train(G.career.you, a);
+      ph.ents[0].rating = G.career.you.ovr; ph.trained = true; ph.lastTrain = { attr: a, gain: gain };
+      render();
+    },
+    trainDrill: function (b) {
+      var ph = G.ph, key = b.getAttribute("data-drill");
+      if (ph.trained) return;
+      var d = DRILLS.filter(function (x) { return x.key === key; })[0];
+      var gains = trainDrill(G.career.you, key);
+      ph.ents[0].rating = G.career.you.ovr; ph.trained = true; ph.lastTrain = { drill: key, drillName: d.name, gains: gains };
+      render();
+    },
+    skipTrain: function () { G.ph.trained = true; G.ph.lastTrain = { attr: null, gain: 0 }; render(); },
+    startCup: function () {
+      var c = G.career;
+      c.cup = newCareerCup(c.you); G.ph = c.cup; G.last = null; G.shareMsg = ""; render(); window.scrollTo(0, 0);
+    },
+    careerNext: function () {
+      var c = G.career, ph = c.ph, f = careerFinish(ph, c.cup, stayOf(c, ph)), sr = seasonRec(c);
+      c.log.unshift({ season: c.season, grade: c.grade, rank: f.rank, champ: f.champ, cup: !!f.cup, w: sr.w, l: sr.l, promoted: f.promoted });
+      c.wins += sr.w; c.losses += sr.l; if (f.champ) c.titles++; if (f.cup) c.titles++;
+      c.cup = null;
+      G.careerMsg = f.promoted ? "Promoted to " + GRADES[c.grade + 1].name + "! The opposition gets tougher." : "";
+      if (f.promoted) c.grade++;
+      c.season++; c.ph = null; G.ph = null; G.last = null; go("careerHome");
+    },
+    newCareer: function () { G.confirmNew = true; render(); },
+    confirmNewNo: function () { G.confirmNew = false; render(); },
+    confirmNewYes: function () { store.del(KEY.career); G.career = null; G.confirmNew = false; G.create = { name: "", pts: { L: 0, R: 0, P: 0, S: 0 } }; G.randomPick = null; go("career"); }
+  };
+  function beginCareer(you) {
+    G.career = { you: you, grade: 0, season: 1, titles: 0, wins: 0, losses: 0, log: [], ph: null, startOvr: you.ovr };
+    G.careerMsg = ""; go("careerHome");
+  }
+  /* the career create form uses the screen id "career" (render falls through to it) */
+
+  document.addEventListener("click", function (e) {
+    if (G.skipReveal && e.target.closest && e.target.closest("#match")) { G.skipReveal(); return; }
+    var b = e.target.closest("[data-act]");
+    if (!b || b.disabled || G.drawing) return;
+    var f = acts[b.getAttribute("data-act")];
+    if (f) f(b);
+  });
+  document.addEventListener("change", function (e) { if (e.target && e.target.id === "county-select") G.pickCounty = e.target.value; });
+  document.addEventListener("input", function (e) { if (e.target && e.target.id === "player-name") { G.create.name = e.target.value; refreshCreateButton(); } });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || !e.target) return;
+    if (e.target.id === "nick-input") acts.saveNick();
+    else if (e.target.id === "code-input") acts.recover();
+  });
+  function refreshCreateButton() {
+    var btn = document.querySelector('[data-act="startCreated"]'), cr = G.create, left = START_POINTS;
+    ATTRS.forEach(function (k) { left -= cr.pts[k]; });
+    if (btn) btn.disabled = !(left === 0 && NAME_RE.test(cr.name.trim()));
+  }
+
+  render();
+})();
+
+</script>
+
+</body></html>
