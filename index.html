@@ -1198,7 +1198,7 @@ if (typeof module !== "undefined") {
     var you = r.you || ph.ents[0];
     var chips = r.games.map(function (g, i) {
       var cls = r.shown ? (g.you > g.opp ? "won" : "lost") : "pend", sc = r.shown ? g.you + "\u2013" + g.opp : "\u2013";
-      return '<div class="gchip ' + cls + '" data-i="' + i + '"><small>' + (i === 2 ? "Tiebreak" : "Game " + (i + 1)) + '</small><span class="sc">' + sc + "</span></div>";
+      return '<div class="gchip ' + cls + '" data-i="' + i + '"' + (!r.shown && i === 2 ? " hidden" : "") + '><small>' + (i === 2 ? "Tiebreak" : "Game " + (i + 1)) + '</small><span class="sc">' + sc + "</span></div>";
     }).join("");
     return '<div class="panel match" id="match"><h3>' + esc(r.label) + "</h3>" +
       '<div class="names"><div class="side"><div class="nm">' + esc(you.short) + '</div><div class="rt">Rating ' + you.rating.toFixed(0) + '</div></div><div class="vs">VS</div>' +
@@ -1938,6 +1938,21 @@ if (typeof module !== "undefined") {
       store.set(KEY.run, { week: G.week, screen: G.screen, you: G.you, partner: G.partner, sPh: G.sPh, dPh: G.dPh, phKey: G.ph && G.dPh && G.ph === G.dPh ? "d" : "s" });
     }
   }
+  /* While a match plays live, show the screen as it was before the match (record, stage, streak)
+     plus the match panel only, so nothing gives the result away before it is final. */
+  function liveView(h, r) {
+    var tmp = document.createElement("div"); tmp.innerHTML = h;
+    var kids = Array.prototype.slice.call(tmp.children), mi = -1, i;
+    for (i = 0; i < kids.length; i++) if (kids[i].id === "match") { mi = i; break; }
+    if (mi < 0) return h;
+    if (!r.snap) {
+      var old = app.children; r.snap = [];
+      for (i = 0; i < mi; i++) r.snap.push(old[i] && old[i].tagName === kids[i].tagName && old[i].className === kids[i].className && old[i].id !== "match" ? old[i].outerHTML : null);
+    }
+    var out = "";
+    for (i = 0; i < mi; i++) out += r.snap[i] || kids[i].outerHTML;
+    return out + kids[mi].outerHTML;
+  }
   function render() {
     var s = G.screen, h;
     if (s === "home") h = homeScreen();
@@ -1956,6 +1971,7 @@ if (typeof module !== "undefined") {
     else if (s === "legendsHome") h = legendsHomeScreen();
     else if (s === "legendsRun") h = legendsRunScreen();
     else h = createScreen();
+    if (G.last && !G.last.shown && G.busy) h = liveView(h, G.last);
     app.innerHTML = h;
     var tr = app.querySelector(".tree");
     if (tr) { var col = tr.children[Number(tr.getAttribute("data-cur"))]; if (col) tr.scrollLeft = Math.max(0, col.offsetLeft - 12); }
@@ -1987,6 +2003,7 @@ if (typeof module !== "undefined") {
       for (k = 0; k < cs.length; k++) {
         var g = r.games[k], sc = cs[k].querySelector(".sc");
         if (!g || !sc) continue;
+        cs[k].hidden = !(done || k <= gi);
         if (done || k < gi) { cs[k].className = "gchip " + (g.you > g.opp ? "won" : "lost"); sc.textContent = g.you + "\u2013" + g.opp; }
         else if (k === gi) { cs[k].className = "gchip live"; sc.textContent = y + "\u2013" + o; }
         else { cs[k].className = "gchip pend"; sc.textContent = "\u2013"; }
@@ -2003,7 +2020,7 @@ if (typeof module !== "undefined") {
       for (var j = 0; j < bs.length; j++) { bs[j].disabled = false; bs[j].removeAttribute("data-busy"); }
       var el = document.querySelector(".rec"); if (el) el.innerHTML = chip();
       var tm = document.getElementById("tiemsg"); if (tm) tm.hidden = false;
-      if (r.onDone) { var cb = r.onDone; r.onDone = null; cb(); }
+      if (r.onDone) { var cb = r.onDone; r.onDone = null; cb(); } else render();
     }
     G.cancelReveal = function () { if (!done) stop(); };
     G.skipReveal = function () { if (!done) { gi = r.games.length; finish(); } };
